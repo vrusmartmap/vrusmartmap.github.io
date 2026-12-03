@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import QRCode from 'qrcode';
 
-const SITE = process.env.SITE_URL ?? 'https://wwwshine2549-gif.github.io/vru-smart-map/';
+const SITE = process.env.SITE_URL ?? 'https://vrusmartmap.github.io/';
 const read = <T>(p: string): T => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const { B } = read<{ B: [number, string, string][] }>('../src/data/plan.json');
 const sheet = new Map(read<{ id: string; name?: string }[]>('../src/data/buildings.json').map((b) => [b.id, b]));

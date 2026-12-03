@@ -12,7 +12,7 @@
 | 3 | Panel อาคารใช้ buildings/rooms/services จาก JSON + ป้าย "รอตรวจสอบ" | Claude | เสร็จ (ea17810) | web/src/ |
 | 4 | แผงชั้นข้อมูล เปิด/ปิด | Claude | เสร็จ (1fcbf4a) | web/src/ |
 | 5 | Model loader ตาม docs/model-contract.md + โมเดลทดสอบ | Claude | เสร็จ (a07b534) | web/src/scene3d/, web/public/draco/, web/scripts/ |
-| 6 | Deploy GitHub Pages ด้วย Actions | Claude | เสร็จ 27 พ.ย. 2569 (db630c6) https://wwwshine2549-gif.github.io/vru-smart-map/ | .github/, web/vite.config.ts |
+| 6 | Deploy GitHub Pages ด้วย Actions | Claude | เสร็จ 27 พ.ย. 2569 (db630c6) · 3 ธ.ค. 2569 ย้ายเป็น https://vrusmartmap.github.io/ (org vrusmartmap, repo vrusmartmap.github.io; ลิงก์เก่า redirect) | .github/, web/vite.config.ts |
 | 9 | บั๊ก: `15-1203` ได้ชั้น 1 (ต้องเป็นชั้น 12) — regex ใน `findRooms` ให้เลขชั้นหลักเดียว | Claude | เสร็จ 27 พ.ย. — เลขล้วน 4 หลักหลังขีด = ชั้นสองหลัก (กฎอนุมาน ยังต้องยืนยันกับเลขห้องจริงของอาคารอื่น) | web/src/catalog.ts |
 | 10 | B29 (เดิม B32) ขึ้นเว็บแบบรอตรวจ: 36 ห้อง (SCC2) + ห้องประชุมชั้น 5 + โมเดล 6 ชั้น · ข้อมูลอยู่ `web/src/data/pending.json` (Sheet ที่ตรวจแล้วใช้แทนอัตโนมัติ แล้วค่อยลบ) · เจ้าของโค้ดอนุมัติ 27 พ.ย. | Claude | เสร็จ (รอตรวจในชีต, ทิศด้านหน้า, ป้ายชื่อบนโมเดล) | web/ |
 | 11 | บั๊กมือถือ: มุมมอง 3D แผงล่างบังอาคารที่เลือก (สาเหตุ: canvas ไม่ได้ตั้งขนาดแสดงผล จอ DPR>1 ภาพใหญ่เกินจอ) | Claude | เสร็จ 27 พ.ย. | web/src/scene3d/app.ts |
