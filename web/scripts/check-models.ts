@@ -51,7 +51,7 @@ for (const code of list as string[]) {
   if (!existsSync(file)) { err(f, 'อยู่ใน index.json แต่ไม่มีไฟล์'); continue; }
   const bytes = statSync(file).size;
   total += bytes;
-  const landmark = pb[2] === 'landmark';
+  const landmark = pb[2] === 'landmark' || pb[2] === 'hall';
   const lim = landmark ? LIMIT.landmark : LIMIT.normal;
   if (bytes > lim.bytes) err(f, `ขนาด ${(bytes / KB).toFixed(0)} KB เกินงบ ${landmark ? 'landmark 1.5 MB' : 'อาคารทั่วไป 300 KB'}`);
 

@@ -4,7 +4,7 @@
  * key ของ SERVICES / ALIAS / TASKS.b คือเลขอาคารตามแผนผังใหม่ (plan.json) เช่น 2 = B02 อาคาร 100 ปี, 101 = U1
  * ข้อมูลที่ "ตรวจแล้ว" จาก Sheet แท็บบริการรายชั้น อยู่ใน services.json (npm run import) และใช้แทนชุดนี้
  */
-export type CatKey = 'edu' | 'service' | 'shop' | 'sport' | 'dorm' | 'landmark' | 'school' | 'unknown';
+export type CatKey = 'edu' | 'hall' | 'service' | 'shop' | 'sport' | 'dorm' | 'landmark' | 'school' | 'unknown';
 export type ZoneNum = 1 | 2 | 3;
 export interface ZoneInfo { name: string; short: string; s: number; desc: string; count?: number }
 export interface Source { t: string; u: string; y: string }
@@ -19,7 +19,7 @@ export interface BuildingServices { about: string; extra?: { t: string; s: strin
 export interface Task { l: string; q: string[]; b: number; f: number; k: string; pop?: number; u?: ServiceUnit }
 
 export const CATS: Record<CatKey, { name: string; c: string }> = {
-  edu:{name:'อาคารเรียน/คณะ',c:'#3b6ef5'}, service:{name:'สำนักงาน/บริการ',c:'#7a5af8'},
+  edu:{name:'อาคารเรียน/คณะ',c:'#3b6ef5'}, hall:{name:'หอประชุม/จัดกิจกรรม',c:'#8d5a2b'}, service:{name:'สำนักงาน/บริการ',c:'#7a5af8'},
   shop:{name:'อาหาร/ร้านค้า',c:'#e8930c'}, sport:{name:'กีฬา',c:'#11a37f'},
   dorm:{name:'หอพัก/ที่พัก',c:'#e0457b'}, landmark:{name:'สัญลักษณ์/วัฒนธรรม',c:'#c0392b'},
   school:{name:'โรงเรียนสาธิต',c:'#0aa2c0'}, unknown:{name:'ยังไม่ระบุ',c:'#8a9097'}
@@ -38,7 +38,8 @@ export const ABBR: Record<number, string> = {2:'SPB',12:'VAB',13:'SCB',15:'FAT',
 export const ALIAS: Record<number, string[]> = {19:['วิทย์','วิทยาศาสตร์','sci','ไอที','it'],16:['ครุ','ครุศาสตร์'],17:['ครุ','ครุศาสตร์'],32:['มนุษย์','มนุษยศาสตร์','สังคม'],
   28:['วจก','วิทยาการจัดการ','บริหาร'],39:['อุตสาหกรรม','วิศวะ','ช่าง'],31:['ห้องสมุด','library','สำนักวิทยบริการ','คอม'],10:['โรงอาหาร','canteen','กินข้าว'],
   20:['ห้องพยาบาล','พยาบาล'],22:['atm','ธนาคาร','กรุงไทย'],21:['ร้านสะดวกซื้อ','familymart'],2:['100ปี'],1:['80ปี'],9:['หอประชุม'],43:['หอใน'],33:['เรียนรวม'],
-  58:['อาคาร 50 ปี','50ปี','หอประชุม 50 ปี','อาคารอเนกประสงค์'],
+  58:['อาคาร 50 ปี','50ปี','หอประชุม 50 ปี','อาคารอเนกประสงค์','ห้องประชุม','จัดกิจกรรม'],
+  56:['รีสอร์ท','วลัยฮัท','วลัย ฮัท','hut'],
   29:['scc','scc2','science learning building','ตึกร่วมวิทย์','ตึกรวมวิทย์','uni learning center','sandbox','co-learning space','ห้องscc','ห้องประชุมเพชรบุรีวิทยาลงกรณ์']};
 
 /* ============ service directory (ใครอยู่ชั้นไหน ทำเรื่องอะไร) ============
