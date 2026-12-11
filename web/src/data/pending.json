@@ -399,7 +399,404 @@
  },
  "B02": {
   "floors": 15,
-  "note": "จำนวนชั้น และโมเดล 3 มิติ (สัดส่วน) รอตรวจสอบ"
+  "note": "จำนวนชั้น และโมเดล 3 มิติ (สัดส่วน) รอตรวจสอบ · ห้องชั้น 10–15 จากรูปป้ายห้อง 26 พ.ย. 2569 รอตรวจในชีต",
+  "rooms": [
+   {
+    "id": "B02:15-1002",
+    "roomNumber": "15-1002",
+    "buildingId": "B02",
+    "floor": 10,
+    "type": "สำนักงาน",
+    "note": "งานมาตรฐานจัดการคุณภาพ (Quality Management System)",
+    "verified": false
+   },
+   {
+    "id": "B02:15-1003",
+    "roomNumber": "15-1003",
+    "buildingId": "B02",
+    "floor": 10,
+    "type": "สำนักงาน",
+    "note": "สำนักงานงานวิชาศึกษาทั่วไป เปิด 08.30–16.30 น.",
+    "verified": false
+   },
+   {
+    "id": "B02:15-1004",
+    "roomNumber": "15-1004",
+    "buildingId": "B02",
+    "floor": 10,
+    "type": "ห้องประชุม",
+    "note": "ห้องประชุม",
+    "verified": false
+   },
+   {
+    "id": "B02:15-1005",
+    "roomNumber": "15-1005",
+    "buildingId": "B02",
+    "floor": 10,
+    "type": null,
+    "note": "มีบอร์ดหน้าห้อง ไม่มีป้ายชื่อ",
+    "verified": false
+   },
+   {
+    "id": "B02:15-1006",
+    "roomNumber": "15-1006",
+    "buildingId": "B02",
+    "floor": 10,
+    "type": "ห้องเก็บของ",
+    "note": "เห็นชั้นวางเอกสาร/พัสดุในห้อง",
+    "verified": false
+   },
+   {
+    "id": "B02:15-1101",
+    "roomNumber": "15-1101",
+    "buildingId": "B02",
+    "floor": 11,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1102",
+    "roomNumber": "15-1102",
+    "buildingId": "B02",
+    "floor": 11,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1103",
+    "roomNumber": "15-1103",
+    "buildingId": "B02",
+    "floor": 11,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1104",
+    "roomNumber": "15-1104",
+    "buildingId": "B02",
+    "floor": 11,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1105",
+    "roomNumber": "15-1105",
+    "buildingId": "B02",
+    "floor": 11,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1106",
+    "roomNumber": "15-1106",
+    "buildingId": "B02",
+    "floor": 11,
+    "type": "ห้องเรียน",
+    "note": "ไม่มีบอร์ดหน้าห้อง — ประเภทห้องรอยืนยัน",
+    "verified": false
+   },
+   {
+    "id": "B02:15-1201",
+    "roomNumber": "15-1201",
+    "buildingId": "B02",
+    "floor": 12,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1202",
+    "roomNumber": "15-1202",
+    "buildingId": "B02",
+    "floor": 12,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1203",
+    "roomNumber": "15-1203",
+    "buildingId": "B02",
+    "floor": 12,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1204",
+    "roomNumber": "15-1204",
+    "buildingId": "B02",
+    "floor": 12,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1205",
+    "roomNumber": "15-1205",
+    "buildingId": "B02",
+    "floor": 12,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1206",
+    "roomNumber": "15-1206",
+    "buildingId": "B02",
+    "floor": 12,
+    "type": "ห้องเรียน",
+    "note": "ไม่มีบอร์ดหน้าห้อง — ประเภทห้องรอยืนยัน",
+    "verified": false
+   },
+   {
+    "id": "B02:15-1301",
+    "roomNumber": "15-1301",
+    "buildingId": "B02",
+    "floor": 13,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1302",
+    "roomNumber": "15-1302",
+    "buildingId": "B02",
+    "floor": 13,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1303",
+    "roomNumber": "15-1303",
+    "buildingId": "B02",
+    "floor": 13,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1304",
+    "roomNumber": "15-1304",
+    "buildingId": "B02",
+    "floor": 13,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1305",
+    "roomNumber": "15-1305",
+    "buildingId": "B02",
+    "floor": 13,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1306",
+    "roomNumber": "15-1306",
+    "buildingId": "B02",
+    "floor": 13,
+    "type": "ห้องเรียน",
+    "note": "ไม่มีบอร์ดหน้าห้อง — ประเภทห้องรอยืนยัน",
+    "verified": false
+   },
+   {
+    "id": "B02:15-1401",
+    "roomNumber": "15-1401",
+    "buildingId": "B02",
+    "floor": 14,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1402",
+    "roomNumber": "15-1402",
+    "buildingId": "B02",
+    "floor": 14,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1403",
+    "roomNumber": "15-1403",
+    "buildingId": "B02",
+    "floor": 14,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1404",
+    "roomNumber": "15-1404",
+    "buildingId": "B02",
+    "floor": 14,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1405",
+    "roomNumber": "15-1405",
+    "buildingId": "B02",
+    "floor": 14,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1406",
+    "roomNumber": "15-1406",
+    "buildingId": "B02",
+    "floor": 14,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1407",
+    "roomNumber": "15-1407",
+    "buildingId": "B02",
+    "floor": 14,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1408",
+    "roomNumber": "15-1408",
+    "buildingId": "B02",
+    "floor": 14,
+    "type": "ห้องเรียน",
+    "note": "ไม่มีบอร์ดหน้าห้อง — ประเภทห้องรอยืนยัน",
+    "verified": false
+   },
+   {
+    "id": "B02:15-1501",
+    "roomNumber": "15-1501",
+    "buildingId": "B02",
+    "floor": 15,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1502",
+    "roomNumber": "15-1502",
+    "buildingId": "B02",
+    "floor": 15,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1503",
+    "roomNumber": "15-1503",
+    "buildingId": "B02",
+    "floor": 15,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1504",
+    "roomNumber": "15-1504",
+    "buildingId": "B02",
+    "floor": 15,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1505",
+    "roomNumber": "15-1505",
+    "buildingId": "B02",
+    "floor": 15,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1506",
+    "roomNumber": "15-1506",
+    "buildingId": "B02",
+    "floor": 15,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1507",
+    "roomNumber": "15-1507",
+    "buildingId": "B02",
+    "floor": 15,
+    "type": "ห้องเรียน",
+    "note": null,
+    "verified": false
+   },
+   {
+    "id": "B02:15-1508",
+    "roomNumber": "15-1508",
+    "buildingId": "B02",
+    "floor": 15,
+    "type": "ห้องเรียน",
+    "note": "ไม่มีบอร์ดหน้าห้อง — ประเภทห้องรอยืนยัน",
+    "verified": false
+   }
+  ],
+  "services": [
+   {
+    "buildingId": "B02",
+    "floor": 10,
+    "unit": "สำนักงานงานวิชาศึกษาทั่วไป",
+    "room": "15-1003",
+    "tasks": [],
+    "docs": [],
+    "hours": "08.30–16.30 น.",
+    "queue": null,
+    "online": null,
+    "phone": null,
+    "tip": "ติดต่อเรื่องรายวิชาศึกษาทั่วไป (GE) — ขอบเขตงานรอยืนยัน",
+    "verified": false
+   },
+   {
+    "buildingId": "B02",
+    "floor": 10,
+    "unit": "งานมาตรฐานจัดการคุณภาพ",
+    "room": "15-1002",
+    "tasks": [],
+    "docs": [],
+    "hours": null,
+    "queue": null,
+    "online": null,
+    "phone": null,
+    "tip": null,
+    "verified": false
+   },
+   {
+    "buildingId": "B02",
+    "floor": 10,
+    "unit": "ห้องควบคุมเอกสาร (KMEd-DC-01)",
+    "room": null,
+    "tasks": [],
+    "docs": [],
+    "hours": null,
+    "queue": null,
+    "online": null,
+    "phone": null,
+    "tip": "ไม่เห็นเลขห้องในรูป น่าจะเป็น 15-1001",
+    "verified": false
+   }
+  ]
  },
  "B01": {
   "note": "โมเดล 3 มิติ (จำนวนชั้น ทิศด้านหน้า สัดส่วน) รอตรวจสอบ"

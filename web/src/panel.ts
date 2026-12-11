@@ -77,7 +77,7 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
   const r = opt.room, t = opt.task;
   $('pRoom').innerHTML = r
     ? `<div class="roomcard"><small>ห้องที่ค้นหา</small><b>${esc(r.roomNumber)}</b><span class="fl">ชั้น ${r.floor}</span>` +
-      `<p>อยู่ที่ ${esc(b.name)} · ${z.short}<br>เข้าทางหลักของอาคาร แล้วขึ้นบันได${b.sheet?.lift ? '/ลิฟต์' : ''}ไปชั้น ${r.floor}</p>` +
+      `<p>อยู่ที่ ${esc(b.name)} · ${z.short}<br>เข้าทางหลักของอาคาร แล้ว${b.sheet?.lift === true ? 'ขึ้นลิฟต์หรือบันได' : b.sheet?.lift === false ? 'ขึ้นบันได' : 'ขึ้น'}ไปชั้น ${r.floor}</p>` +
       (r.inferred ? '<span class="sample">อนุมานจากรูปแบบเลขห้อง · รอตรวจสอบ</span>'
         : r.room && !r.room.verified ? '<span class="sample">ข้อมูลห้องยังไม่ตรวจ · รอตรวจสอบ</span>' : '') + '</div>'
     : t
