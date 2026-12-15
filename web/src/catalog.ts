@@ -194,9 +194,18 @@ export function findRooms(q: string, limit = 6): RoomHit[] {
     if (out.length >= limit) break;
     if (key.startsWith(k)) for (const { room, b } of list) push({ b, roomNumber: room.roomNumber, floor: room.floor, room, inferred: false });
   }
+  // พิมพ์แค่ท้ายเลข เช่น "1203" → 15-1203 (เฉพาะเลขล้วน 3–4 หลัก)
+  if (!out.length && /^\d{3,4}$/.test(k)) for (const [key, list] of roomIndex) {
+    if (out.length >= limit) break;
+    if (key.endsWith(k) && /^\d{1,2}$/.test(key.slice(0, -k.length)))
+      for (const { room, b } of list) push({ b, roomNumber: room.roomNumber, floor: room.floor, room, inferred: false });
+  }
   if (!out.length) {
+    // ไม่มีขีด: "15409" / "151601" = 15-409 / 15-1601 เมื่อขึ้นต้นด้วยรหัสอาคารที่รู้จัก
+    let nn = n;
+    if (/^\d{4,6}$/.test(k)) for (const rc of ROOM_CODE.keys()) if (k.startsWith(rc) && /^\d{3,4}$/.test(k.slice(rc.length))) { nn = `${rc}-${k.slice(rc.length)}`; break; }
     // เลขล้วน 4 หลัก = ชั้นสองหลัก (15-1203 → ชั้น 12) · นอกนั้นชั้นหลักเดียว (15-409, 15-4GS9)
-    const m = n.match(/^(\d{1,2})-(\d{2})(\d{2})$/) ?? n.match(/^(\d{1,2})-(\d)([0-9a-z]{1,3})$/);
+    const m = nn.match(/^(\d{1,2})-(\d{2})(\d{2})$/) ?? nn.match(/^(\d{1,2})-(\d)([0-9a-z]{1,3})$/);
     const hit = m && ROOM_CODE.get(m[1]);
     if (m && hit) push({ b: hit.b, roomNumber: `${m[1]}-${m[2]}${m[3].toUpperCase()}`, floor: Number(m[2]), room: null, inferred: true });
   }

@@ -39,9 +39,12 @@ export function search(q: string): Hit[] {
   // ชื่อห้องจาก V Rooms / ป้ายห้อง เช่น "ห้องประชุมราชนครินทร์", "smart classroom" (เฉพาะคำที่ไม่ใช่เลขล้วน)
   if (v.length >= 3 && !/^[\d-]+$/.test(v)) {
     let n = 0;
+    // คำที่นักศึกษาพูด → คำในระบบจองห้อง
+    const alt = ({ 'ห้องคอม': 'คอมพิวเตอร์', 'คอม': 'คอมพิวเตอร์', 'แล็บ': 'ปฏิบัติการ', 'แลป': 'ปฏิบัติการ', 'lab': 'ปฏิบัติการ', 'ห้องแล็บ': 'ปฏิบัติการ' } as Record<string, string>)[v];
     for (const b of BLDGS) for (const room of b.rooms) {
       if (n >= 6) break;
-      if (room.note && norm(room.note).includes(v)) { n++; add({ type: 'room', b, r: { b, roomNumber: room.roomNumber, floor: room.floor, room, inferred: false } }); }
+      const note = room.note ? norm(room.note) : '';
+      if (note && (note.includes(v) || (alt && note.includes(alt)))) { n++; add({ type: 'room', b, r: { b, roomNumber: room.roomNumber, floor: room.floor, room, inferred: false } }); }
     }
   }
 
