@@ -8,6 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "import": "tsx scripts/import-csv.ts",
+    "import:vrooms": "tsx scripts/import-vrooms.ts",
+    "data:check": "tsx scripts/check-data.ts",
     "typecheck": "tsc --noEmit",
     "plan": "tsx scripts/sync-plan.ts",
     "models:check": "tsx scripts/check-models.ts",

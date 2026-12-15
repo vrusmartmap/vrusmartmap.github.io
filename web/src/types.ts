@@ -7,7 +7,7 @@ export const ZONE_LABEL: Record<Zone, string> = {
   back: 'หลังมอ',
 };
 
-export type RoomType = 'ห้องเรียน' | 'แล็บ' | 'สำนักงาน' | 'อื่น ๆ';
+export type RoomType = 'ห้องเรียน' | 'แล็บ' | 'สำนักงาน' | 'ห้องประชุม' | 'ห้องเก็บของ' | 'อื่น ๆ';
 
 export interface Building {
   /** รหัสใน Sheet: B01–B48 ตามเลขแผนผัง, U1–U5 อาคารที่แผนผังไม่มีเลข */
@@ -56,8 +56,15 @@ export interface Room {
   id: string;
   roomNumber: string;
   buildingId: string;
+  /** 0 = ยังไม่ทราบชั้น */
   floor: number;
-  type: RoomType;
+  type: RoomType | null;
   note: string | null;
   verified: boolean;
+  /** ที่มา: sheet = ชีตที่ตรวจแล้ว, field = ทีมถ่ายป้ายห้อง (รอตรวจ), vrooms = ระบบจองห้องของมหาวิทยาลัย */
+  src?: ('sheet' | 'field' | 'vrooms')[] | 'sheet' | 'field' | 'vrooms';
+  /** ความจุจากระบบจองห้อง เช่น "30–60" */
+  capacity?: string | null;
+  /** true = ชั้นอนุมานจากรูปแบบเลขห้อง */
+  floorInferred?: boolean;
 }

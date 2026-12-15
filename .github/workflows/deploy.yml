@@ -33,6 +33,8 @@ jobs:
       - run: npm ci
       # โมเดลทุกไฟล์ต้องผ่านข้อตกลงก่อนขึ้นเว็บ
       - run: npm run models:check
+      # ข้อมูลห้อง: ห้ามมีชื่อบุคคล, รหัสอาคารต้องมีจริง
+      - run: npm run data:check
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

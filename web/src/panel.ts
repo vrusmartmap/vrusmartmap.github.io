@@ -1,5 +1,5 @@
 /** Panel อาคาร (ใช้ร่วมกันทั้งหน้า 2D และฉาก 3D) — หน้าตาเดิมจาก v0.5 */
-import { BLDGS, type Bld, type RoomHit } from './catalog.ts';
+import { BLDGS, roomSources, VROOMS_DATE, type Bld, type RoomHit } from './catalog.ts';
 import { CATS, SRC, STLABEL, ZONES, type ServiceUnit, type Task } from './data/services.ts';
 import type { FloorService, Room } from './types.ts';
 
@@ -60,6 +60,18 @@ export function closePanel() {
 }
 
 const floorLabel = (f: number | null | undefined) => (f ? 'ชั้น ' + f : 'ไม่ระบุชั้น');
+const roomFloor = (f: number) => (f ? 'ชั้น ' + f : 'ชั้นรอตรวจ');
+
+/** บอกที่มาของข้อมูลห้องตรง ๆ ให้ผู้ใช้รู้ว่าเชื่อได้แค่ไหน */
+function roomSrcLabel(room: Room | null): string {
+  if (!room) return '';
+  const src = roomSources(room);
+  if (src.includes('sheet') || room.verified) return 'ตรวจหน้างานแล้ว';
+  const fl = room.floorInferred ? ' · ชั้นอ่านจากเลขห้อง' : '';
+  if (src.includes('field') && src.includes('vrooms')) return 'ป้ายหน้าห้องตรงกับระบบจองห้องของมหาวิทยาลัย (V Rooms)';
+  if (src.includes('vrooms')) return 'จากระบบจองห้องของมหาวิทยาลัย (V Rooms) · ยังไม่ตรวจหน้างาน' + fl;
+  return 'จากรูปป้ายหน้าห้องที่ทีมถ่าย · รอตรวจในชีต';
+}
 
 export function openPanel(b: Bld, opt: PanelOpt = {}) {
   current = b;
@@ -76,10 +88,10 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
   // การ์ดผลค้นหา
   const r = opt.room, t = opt.task;
   $('pRoom').innerHTML = r
-    ? `<div class="roomcard"><small>ห้องที่ค้นหา</small><b>${esc(r.roomNumber)}</b><span class="fl">ชั้น ${r.floor}</span>` +
-      `<p>อยู่ที่ ${esc(b.name)} · ${z.short}<br>เข้าทางหลักของอาคาร แล้ว${b.sheet?.lift === true ? 'ขึ้นลิฟต์หรือบันได' : b.sheet?.lift === false ? 'ขึ้นบันได' : 'ขึ้น'}ไปชั้น ${r.floor}</p>` +
-      (r.inferred ? '<span class="sample">อนุมานจากรูปแบบเลขห้อง · รอตรวจสอบ</span>'
-        : r.room && !r.room.verified ? '<span class="sample">ข้อมูลห้องยังไม่ตรวจ · รอตรวจสอบ</span>' : '') + '</div>'
+    ? `<div class="roomcard"><small>ห้องที่ค้นหา</small><b>${esc(r.roomNumber)}</b><span class="fl">${roomFloor(r.floor)}</span>` +
+      (r.room?.note ? `<p class="rn">${esc(r.room.note)}${r.room.capacity ? ` · ความจุ ${esc(r.room.capacity)} คน` : ''}</p>` : '') +
+      `<p>อยู่ที่ ${esc(b.name)} · ${z.short}<br>เข้าทางหลักของอาคาร แล้ว${r.floor ? `${b.sheet?.lift === true ? 'ขึ้นลิฟต์หรือบันได' : b.sheet?.lift === false ? 'ขึ้นบันได' : 'ขึ้น'}ไปชั้น ${r.floor}` : 'ถามเจ้าหน้าที่ประจำอาคาร (ยังไม่ทราบชั้น)'}</p>` +
+      `<span class="sample">${r.inferred ? 'อนุมานจากรูปแบบเลขห้อง · รอตรวจสอบ' : roomSrcLabel(r.room)}</span></div>`
     : t
       ? `<div class="taskcard"><small>งานที่ค้นหา</small><b>${esc(t.l)}</b><span class="fl">${floorLabel(t.f)}</span>` +
         `<p>ไปที่ <strong>${esc(t.u?.n ?? '')}</strong><br>${esc(b.name)} · ${z.short}</p><span class="sample">จากเว็บไซต์มหาวิทยาลัย · รอตรวจสอบ</span></div>`
@@ -151,18 +163,24 @@ function renderRooms(b: Bld, floor: number | null) {
   }
   const byF = new Map<number, Room[]>();
   for (const r of b.rooms) byF.set(r.floor, [...(byF.get(r.floor) ?? []), r]);
-  el.innerHTML = '<div class="floors">' + [...byF.keys()].sort((x, y) => y - x).map((f) => {
+  // ชั้นที่ไม่ทราบ (0) ไว้ล่างสุด · สรุปเป็นจำนวนตามประเภท ไม่ใส่ชื่อห้องยาว ๆ ทุกห้อง
+  const order = [...byF.keys()].sort((x, y) => (y || -1) - (x || -1));
+  el.innerHTML = '<div class="floors">' + order.map((f) => {
     const rs = byF.get(f)!;
-    const names = [...new Set(rs.map((r) => r.note).filter(Boolean))].join(', ');
-    return `<div class="frow${f === floor ? ' on' : ''}" data-f="${f}"><span class="f">ชั้น ${f}</span><span class="r">${esc(ranges(rs))}</span>` +
-      `<span class="nm">${esc(names)}${rs.some((r) => !r.verified) ? ' ' + PENDING : ''}</span></div>`;
-  }).join('') + '</div>';
+    const types = new Map<string, number>();
+    for (const r of rs) types.set(r.type ?? 'ไม่ทราบประเภท', (types.get(r.type ?? 'ไม่ทราบประเภท') ?? 0) + 1);
+    const sum = [...types].map(([t, c]) => `${t} ${c}`).join(' · ');
+    const pend = rs.some((r) => !r.verified && !roomSources(r).includes('sheet'));
+    return `<div class="frow${f && f === floor ? ' on' : ''}" data-f="${f}"><span class="f">${roomFloor(f)}</span><span class="r">${esc(ranges(rs))}</span>` +
+      `<span class="nm">${esc(sum)}${pend ? ' ' + PENDING : ''}</span></div>`;
+  }).join('') + '</div>' +
+    (b.rooms.some((r) => roomSources(r).includes('vrooms')) ? `<p class="srcnote">ห้องส่วนใหญ่จากระบบจองห้อง V Rooms ของมหาวิทยาลัย (${esc(VROOMS_DATE)}) · ห้องที่ยกเลิกในระบบไม่แสดง</p>` : '');
   el.querySelectorAll<HTMLElement>('.frow').forEach((row) => (row.onclick = () => {
     const f = Number(row.dataset.f);
     const on = !row.classList.contains('on');
     el.querySelectorAll('.frow').forEach((x) => x.classList.remove('on'));
     if (on) row.classList.add('on');
-    h.onFloor(b, on ? f : null);
+    h.onFloor(b, on && f ? f : null);
   }));
 }
 

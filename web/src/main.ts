@@ -50,12 +50,20 @@ async function setView(three: boolean) {
     if (b) requestAnimationFrame(() => flyTo(b));
     return;
   }
+  if (lost3d) { toast('รีเฟรชหน้าเว็บเพื่อเปิด 3D อีกครั้ง'); setView(false); return; }
   const m = await load3d();
   if (!m || !is3d) return;
   m.setActive(true);
   const b = panelBuilding();
   if (b) m.focus(b.code, curFloor);
 }
+// WebGL ถูกเบราว์เซอร์ปิด (หน่วยความจำมือถือไม่พอ): กลับแผนผัง 2D ที่ใช้ได้เสมอ
+let lost3d = false;
+addEventListener('vru:3dlost', () => {
+  lost3d = true;
+  if (is3d) setView(false);
+  toast('มุมมอง 3D หยุดทำงาน (หน่วยความจำเครื่องไม่พอ) — ใช้แผนผัง 2D ได้ตามปกติ');
+});
 $('tView').onclick = () => setView(!is3d);
 $('pView').onclick = () => setView(!is3d);
 
@@ -171,7 +179,7 @@ function renderRes() {
     if (T !== last) { html += `<div class="rh">${T === 'room' ? 'ห้อง · ROOM' : T === 'task' ? 'บริการ · ทำเรื่องอะไร' : 'อาคาร · BUILDING'}</div>`; last = T; }
     const bn = `${h.b.code} ${esc(h.b.name)}`, a = i === act ? ' act' : '';
     if (h.type === 'task') html += `<div class="res task${a}" data-i="${i}"><span class="ico">${IC.task}</span><span>${esc(h.t.l)}<span class="sub">${esc(h.t.u?.n ?? '')} · ${h.t.f ? 'ชั้น ' + h.t.f : 'ไม่ระบุชั้น'} · ${bn}</span></span></div>`;
-    else if (h.type === 'room') html += `<div class="res room${a}" data-i="${i}"><span class="ico">${IC.room}</span><span>ห้อง <b class="mono">${esc(h.r.roomNumber)}</b> · ชั้น ${h.r.floor}${h.r.inferred || !h.r.room?.verified ? ' <span class="pend">รอตรวจสอบ</span>' : ''}<span class="sub">${bn} · ${ZONES[h.b.zone].short}</span></span></div>`;
+    else if (h.type === 'room') html += `<div class="res room${a}" data-i="${i}"><span class="ico">${IC.room}</span><span>ห้อง <b class="mono">${esc(h.r.roomNumber)}</b> · ${h.r.floor ? 'ชั้น ' + h.r.floor : 'ชั้นรอตรวจ'}${h.r.inferred || !h.r.room?.verified ? ' <span class="pend">รอตรวจสอบ</span>' : ''}<span class="sub">${h.r.room?.note ? esc(h.r.room.note.replace(/^รหัสในระบบจองห้อง[^·]*· /, '').slice(0, 48)) + ' · ' : ''}${bn} · ${ZONES[h.b.zone].short}</span></span></div>`;
     else html += `<div class="res${a}" data-i="${i}"><span class="ico">${IC.bld}</span><span class="n">${h.b.code}</span>${esc(h.b.name)}<span class="z">${ZONES[h.b.zone].short}</span></div>`;
   });
   res.innerHTML = html || '<div class="res empty">ไม่พบ — ลองพิมพ์สิ่งที่จะไปทำ เช่น จ่ายค่าเทอม, กยศ, ปริ้นงาน หรือเลขห้อง เช่น 15-409</div>';
@@ -222,3 +230,8 @@ $('listBody').innerHTML = ([1, 2, 3] as ZoneNum[]).map((z) =>
 $('listBody').querySelectorAll<HTMLElement>('.li').forEach((el) => (el.onclick = () => select(byNum.get(Number(el.dataset.n))!)));
 
 openFromUrl();
+
+// ---------- ใช้ได้ตอนเน็ตไม่ดี: service worker (เฉพาะเว็บที่ build แล้ว) ----------
+if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol !== 'file:') {
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('sw', e)); });
+}

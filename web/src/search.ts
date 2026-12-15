@@ -36,6 +36,14 @@ export function search(q: string): Hit[] {
   };
 
   for (const r of findRooms(q)) add({ type: 'room', b: r.b, r });
+  // ชื่อห้องจาก V Rooms / ป้ายห้อง เช่น "ห้องประชุมราชนครินทร์", "smart classroom" (เฉพาะคำที่ไม่ใช่เลขล้วน)
+  if (v.length >= 3 && !/^[\d-]+$/.test(v)) {
+    let n = 0;
+    for (const b of BLDGS) for (const room of b.rooms) {
+      if (n >= 6) break;
+      if (room.note && norm(room.note).includes(v)) { n++; add({ type: 'room', b, r: { b, roomNumber: room.roomNumber, floor: room.floor, room, inferred: false } }); }
+    }
+  }
 
   const exactB = /^(b|u)?\d{1,3}$/.test(v) ? findBuilding(v) : undefined;
   if (exactB) add({ type: 'bld', b: exactB });

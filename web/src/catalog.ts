@@ -3,12 +3,15 @@
  * - รูปทรงและตำแหน่ง: plan.json (รูปทรงจากแผนผัง 2559, เลขตามแผนผังใหม่ 1–57 + U1–U11)
  * - ข้อมูลที่ตรวจแล้วจาก Sheet: buildings.json, rooms.json, services.json (npm run import)
  * - ข้อมูลบริการจากเว็บไซต์มหาวิทยาลัย (ยังไม่ตรวจ): services.ts
+ * - ห้องจากระบบจองห้อง V Rooms ของมหาวิทยาลัย: vrooms.json (npm run import:vrooms)
+ * ลำดับความน่าเชื่อถือของห้อง: ชีตที่ตรวจแล้ว (แทนทั้งอาคาร) > ป้ายห้องที่ทีมถ่าย + V Rooms (รวมกัน)
  */
 import plan from './data/plan.json';
 import sheetBuildings from './data/buildings.json';
 import sheetRooms from './data/rooms.json';
 import sheetServices from './data/services.json';
 import pendingData from './data/pending.json';
+import vroomsData from './data/vrooms.json';
 import { ABBR, ALIAS, BCODE, SERVICES, ZONE_Y, type BuildingServices, type CatKey, type ZoneNum } from './data/services.ts';
 import type { Building, FloorService, Room, Zone } from './types.ts';
 
@@ -69,6 +72,39 @@ const sheetById = new Map((sheetBuildings as Building[]).map((b) => [b.id, b]));
  *  แยกไฟล์ไว้ไม่ให้ npm run import เขียนทับ · เมื่อ Sheet มีข้อมูลที่ตรวจแล้ว ใช้ของ Sheet แทนอัตโนมัติ */
 const PENDING_DATA = pendingData as unknown as Record<string, { floors?: number; note?: string; rooms?: Room[]; services?: FloorService[]; photos?: Photo[] }>;
 
+/** V Rooms: แหล่งข้อมูลทางการแต่ยังไม่ตรวจหน้างาน */
+export const VROOMS_SOURCE = (vroomsData as { source: string }).source;
+const TH_MONTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+/** วันที่ของไฟล์ V Rooms จากชื่อไฟล์ vrooms-2569-12-15.csv → "15 ธ.ค. 2569" */
+export const VROOMS_DATE = ((m) => (m ? `${+m[3]} ${TH_MONTH[+m[2] - 1]} ${m[1]}` : VROOMS_SOURCE))(VROOMS_SOURCE.match(/(\d{4})-(\d{2})-(\d{2})/));
+const VROOMS = new Map<string, Room[]>();
+for (const r of (vroomsData as { rooms: Room[] }).rooms) VROOMS.set(r.buildingId, [...(VROOMS.get(r.buildingId) ?? []), r]);
+
+const keyOf = (s: string) => s.toLowerCase().replace(/^(ห้อง|room|rm\.?)/, '').replace(/[‐-―−_.\s-]/g, '');
+const srcList = (r: Room) => (Array.isArray(r.src) ? r.src : r.src ? [r.src] : []);
+
+/** รวมห้องจากป้ายที่ทีมถ่าย (field) กับ V Rooms: เลขห้อง/ชั้นตามป้ายจริง, ชื่อ/ความจุตาม V Rooms */
+function mergeRooms(field: Room[], vr: Room[]): Room[] {
+  const out = new Map<string, Room>();
+  for (const r of field) out.set(keyOf(r.roomNumber), { ...r, src: ['field'] });
+  for (const v of vr) {
+    const k = keyOf(v.roomNumber), f = out.get(k);
+    if (!f) { out.set(k, { ...v, src: ['vrooms'] }); continue; }
+    out.set(k, {
+      ...f,
+      floor: f.floor || v.floor,
+      type: f.type ?? v.type,
+      note: [v.note, f.note && f.note !== v.note ? f.note : null].filter(Boolean).join(' · ') || null,
+      capacity: v.capacity ?? null,
+      src: ['field', 'vrooms'],
+    });
+  }
+  return [...out.values()].sort((a, b) => (a.floor || 99) - (b.floor || 99) || a.roomNumber.localeCompare(b.roomNumber, 'th', { numeric: true }));
+}
+export const roomSources = srcList;
+/** อาคารที่จำนวนชั้นถูกปรับขึ้นตามเลขห้อง (ให้ check-data รายงาน) */
+export const FLOORS_RAISED: { code: string; from: number; to: number }[] = [];
+
 export const BLDGS: Bld[] = (plan as unknown as { B: PlanRow[] }).B.map(([num, planName, cat, floors, rects, kind]) => {
   const code = codeOf(num);
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -86,16 +122,21 @@ export const BLDGS: Bld[] = (plan as unknown as { B: PlanRow[] }).B.map(([num, p
   const pend = PENDING_DATA[code];
   const sRooms = (sheetRooms as Room[]).filter((r) => r.buildingId === code);
   const sServices = (sheetServices as FloorService[]).filter((s) => s.buildingId === code);
+  const rooms = sRooms.length ? sRooms.map((r) => ({ ...r, src: ['sheet'] as Room['src'] })) : mergeRooms(pend?.rooms ?? [], VROOMS.get(code) ?? []);
+  // จำนวนชั้นในแผนผังปี 2559 อาจต่ำกว่าเลขห้องจริง → ใช้ชั้นสูงสุดของห้องแทน (ยกเว้นชีตที่ตรวจแล้ว)
+  const baseFloors = pend?.floors ?? floors;
+  const topRoom = Math.max(0, ...rooms.map((r) => r.floor));
+  if (!sheet?.floors && topRoom > baseFloors) FLOORS_RAISED.push({ code, from: baseFloors, to: topRoom });
   return {
     num, code, planName, cat: cat as CatKey, rects, kind,
     name: sheet?.name || planName,
-    floors: sheet?.floors ?? pend?.floors ?? floors,
+    floors: sheet?.floors ?? Math.max(baseFloors, topRoom),
     cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0,
     zone: sheet ? ZONE_NUM[sheet.zone] : zoneOfY(py),
     alias: [...(ALIAS[num] ?? []), ...(ABBR[num] ? [ABBR[num]] : [])],
     note: NOTE[num] ?? ((!sheet && pend?.note) || (cat === 'unknown' ? 'ไม่มีหมายเลขในแผนผัง — ต้องระบุหน้างาน' : '')),
     sheet,
-    rooms: sRooms.length ? sRooms : pend?.rooms ?? [],
+    rooms,
     services: sServices.length ? sServices : pend?.services ?? [],
     photos: pend?.photos ?? [],
     web: SERVICES[num] ?? null,

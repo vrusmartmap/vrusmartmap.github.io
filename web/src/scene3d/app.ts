@@ -32,9 +32,11 @@ const S=0.115, CX=337.5, CY=1110, FH=0.46;
 const X=px=>(px-CX)*S, Z=py=>(py-CY)*S;
 const canvas=document.getElementById('scene');
 const isMobile=matchMedia('(max-width:760px)').matches;
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+// มือถือ: ปิด antialias + เงา ลดหน่วยความจำ GPU (สาเหตุหลักที่เบราว์เซอร์มือถือทิ้ง WebGL แล้วหน้าค้าง)
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile,alpha:true,powerPreference:isMobile?'default':'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.5:2)); // มือถือ 1.5 ให้ได้ ≥30fps
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
+canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); active=false; window.dispatchEvent(new Event('vru:3dlost')); });
+renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.08;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();
@@ -368,7 +370,8 @@ const ORDER=DATA.map(b=>b.id); let viewOffset=0, viewOffsetTarget=0;
 function setFloor(b,floor){
   if(floorBand){ scene.remove(floorBand); floorBand=null; }
   document.querySelectorAll('.frow').forEach(r=>r.classList.toggle('on',+r.dataset.f===floor));
-  if(!b||!floor) return; floorBand=new THREE.Group();
+  // ชั้นที่สูงกว่ากล่อง/โมเดลอาคาร (จำนวนชั้นในแผนผังเก่าต่ำกว่าเลขห้อง) ไม่วาดแถบ จะได้ไม่ลอยเหนืออาคาร
+  if(!b||!floor||floor>b.floors) return; floorBand=new THREE.Group();
   const m=new THREE.MeshBasicMaterial({color:0xff5a1f,transparent:true,opacity:.55,depthWrite:false}), lm=new THREE.LineBasicMaterial({color:0xff5a1f});
   if(b.model){ // โมเดล .glb: ใช้ floors / floorHeight จาก scene.extras
     const M=b.model; if(floor>M.floors){ floorBand=null; return; } const L=M.localBox, pad=.4/M.scale, fh=M.floorHeight;
