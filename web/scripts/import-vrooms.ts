@@ -41,6 +41,23 @@ const BUILDING: Record<string, [string, string?] | null> = {
   'สนามกีฬา , โรงยิม , ลานกิจกรรม/วัฒนธรรม': null, // หลายสถานที่รวมกัน ไม่รู้ว่าอาคารไหน
 };
 
+/** อาคารที่ปิดการจองในระบบทั้งหลัง แต่ห้องยังใช้เรียนจริง → นำ Cancelled เข้ามาด้วย (เจ้าของโค้ดยืนยัน 15 ธ.ค. 2569) */
+const KEEP_CANCELLED: Record<string, string> = {
+  'อาคารคณะครุศาสตร์': 'ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17',
+};
+
+/** ห้องที่ V Rooms จัดกลุ่มรวม (สนามกีฬา/โรงยิม/ลาน) → จับคู่รายห้อง · null = ยังไม่รู้ว่าที่ไหน */
+const ROOM_BUILDING: Record<string, string | null> = {
+  'R2-forecourt': 'B09', // ลานด้านหน้าหอประชุมวไลยอลงกรณ์
+  'R27': 'B11', // โรงยิมเนเซียม 1
+  'R29': 'B57', // สนามกีฬากลาง (หลังมอ) — เจ้าของโค้ดยืนยัน
+  'R28': null, // โรงยิมเนเซียม 3 — แผนผังมียิม 1 (B11), ยิม 2 (B42) ยังไม่รู้ว่ายิม 3 คือหลังไหน
+};
+
+/** จำนวนชั้นจากแผนผัง: อาคารชั้นเดียวให้ห้องอยู่ชั้น 1 */
+const PLAN_FLOORS = new Map<string, number>((JSON.parse(readFileSync(join(ROOT, 'src/data/plan.json'), 'utf8')).B as [number, string, string, number][])
+  .map(([n, , , f]) => [n > 100 ? 'U' + (n - 100) : 'B' + String(n).padStart(2, '0'), f]));
+
 const TYPE: Record<string, RoomType> = {
   'ห้องเรียน': 'ห้องเรียน', 'ห้องประชุม': 'ห้องประชุม',
   'ห้องปฏิบัติการคอมพิวเตอร์': 'แล็บ', 'ห้องปฏิบัติการวิทยาศาสตร์': 'แล็บ', 'ห้องปฏิบัติการอื่นๆ': 'แล็บ',
@@ -59,6 +76,10 @@ export function floorOf(code: string, bId: string, name = ''): number {
   const c = code.toUpperCase();
   let m: RegExpMatchArray | null;
   if ((m = name.match(/ชั้น\s?(\d{1,2})(?!\d)/))) return +m[1];
+  if ((m = name.match(/15-(\d)GS/i))) return +m[1];
+  if ((m = c.match(/F(\d)$/))) return +m[1]; // SCCF1, SLBF1 = โถงชั้น 1
+  // ทั้งอาคาร/ลาน/สนามที่จองเป็นสถานที่เดียว → ทางเข้าชั้น 1
+  if (['R2', 'R2-FORECOURT', 'R27', 'R29', 'R48', 'R44'].includes(c)) return 1;
   if ((m = c.match(/^15-(\d{2})(\d{2})$/))) return +m[1];
   if ((m = c.match(/^15-(\d)[0-9A-Z]{2,3}$/))) return +m[1];
   if ((m = c.match(/^SCC2 (\d)\d{2}$/))) return +m[1];
@@ -83,14 +104,17 @@ const out = new Map<string, Room>();
 const rep = { total: rows.length, cancelled: 0, unmapped: new Map<string, number>(), dup: [] as string[], noFloor: 0, byB: new Map<string, number>() };
 for (const r of rows) {
   const name = r[C.bld]?.trim() ?? '';
-  if (r[C.st] === 'Cancelled') { rep.cancelled++; continue; }
-  const map = BUILDING[name];
-  if (!map) { rep.unmapped.set(name, (rep.unmapped.get(name) ?? 0) + 1); continue; }
-  const [bId, mapNote] = map;
+  const keep = KEEP_CANCELLED[name];
+  if (r[C.st] === 'Cancelled' && !keep) { rep.cancelled++; continue; }
+  const code0 = r[C.code].trim();
+  const map: [string, string?] | null | undefined = code0 in ROOM_BUILDING ? (ROOM_BUILDING[code0] ? [ROOM_BUILDING[code0]!] : null) : BUILDING[name];
+  if (!map) { rep.unmapped.set(`${name} / ${code0} ${r[C.name]}`, (rep.unmapped.get(`${name} / ${code0} ${r[C.name]}`) ?? 0) + 1); continue; }
+  const [bId, mapNote0] = map;
+  const mapNote = [r[C.st] === 'Cancelled' ? keep : '', mapNote0].filter(Boolean).join(' · ');
   const roomNumber = canonRoom(r[C.code]);
   const id = `${bId}:${roomNumber}`;
   if (out.has(id)) { rep.dup.push(`${r[C.code]} (= ${roomNumber})`); continue; }
-  const floor = floorOf(roomNumber, bId, r[C.name] ?? '');
+  const floor = floorOf(roomNumber, bId, r[C.name] ?? '') || (PLAN_FLOORS.get(bId) === 1 ? 1 : 0);
   const bookingId = /^(ARIT|RVIP|R\d|FMSCA|SCCF|AGRI|\d{7})/i.test(roomNumber);
   if (!floor) rep.noFloor++;
   const label = [r[C.name], r[C.det]].map((s) => s?.trim()).filter((s) => s && s !== '-' && s !== roomNumber).join(' · ');
@@ -99,7 +123,7 @@ for (const r of rows) {
     type: TYPE[r[C.type]] ?? 'อื่น ๆ',
     note: [bookingId ? 'รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง)' : '', label, r[C.st] === 'Maintenance' ? 'ปิดปรับปรุง (ตามระบบจองห้อง)' : '', mapNote].filter(Boolean).join(' · ') || null,
     verified: false,
-    src: 'vrooms', capacity: /^[01]\s*-\s*[01]$/.test(r[C.cap] ?? '') ? null : r[C.cap]?.replace(/\s*-\s*/, '–') || null, floorInferred: floor > 0,
+    src: 'vrooms', capacity: /^[01]\s*-\s*([01]|max)$/i.test(r[C.cap] ?? '') ? null : r[C.cap]?.replace(/\s*-\s*/, '–') || null, floorInferred: floor > 0,
   });
   rep.byB.set(bId, (rep.byB.get(bId) ?? 0) + 1);
 }

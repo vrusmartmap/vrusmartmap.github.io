@@ -14,18 +14,6 @@
    "floorInferred": false
   },
   {
-   "id": "B02:R9",
-   "roomNumber": "R9",
-   "buildingId": "B02",
-   "floor": 0,
-   "type": "ห้องประชุม",
-   "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · Room 15-4GS 9",
-   "verified": false,
-   "src": "vrooms",
-   "capacity": "15–30",
-   "floorInferred": false
-  },
-  {
    "id": "B02:RVIP01",
    "roomNumber": "RVIP01",
    "buildingId": "B02",
@@ -34,7 +22,7 @@
    "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · ห้องประชุมสภามหาวิทยาลัย",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": false
   },
   {
@@ -46,7 +34,7 @@
    "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · ห้องประชุมเจ้าฟ้า",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": false
   },
   {
@@ -58,7 +46,7 @@
    "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · ห้องประชุมเพชรบริหาร",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": false
   },
   {
@@ -70,7 +58,7 @@
    "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · ห้องรับรอง 1",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": false
   },
   {
@@ -83,6 +71,18 @@
    "verified": false,
    "src": "vrooms",
    "capacity": "20–40",
+   "floorInferred": true
+  },
+  {
+   "id": "B02:R9",
+   "roomNumber": "R9",
+   "buildingId": "B02",
+   "floor": 4,
+   "type": "ห้องประชุม",
+   "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · Room 15-4GS 9",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "15–30",
    "floorInferred": true
   },
   {
@@ -1169,13 +1169,37 @@
    "id": "B09:R2",
    "roomNumber": "R2",
    "buildingId": "B09",
-   "floor": 0,
+   "floor": 1,
    "type": "ห้องประชุม",
    "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · หอประชุมวไลยอลงกรณ์",
    "verified": false,
    "src": "vrooms",
    "capacity": "300–1000",
-   "floorInferred": false
+   "floorInferred": true
+  },
+  {
+   "id": "B09:R2-forecourt",
+   "roomNumber": "R2-forecourt",
+   "buildingId": "B09",
+   "floor": 1,
+   "type": "อื่น ๆ",
+   "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · ลานด้านหน้าหอประชุมวไลยอลงกรณ์",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "10–100",
+   "floorInferred": true
+  },
+  {
+   "id": "B11:R27",
+   "roomNumber": "R27",
+   "buildingId": "B11",
+   "floor": 1,
+   "type": "อื่น ๆ",
+   "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · โรงยิมเนเซียม 1 · ปิดปรับปรุง (ตามระบบจองห้อง)",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "150–300",
+   "floorInferred": true
   },
   {
    "id": "B12:LC101",
@@ -1198,7 +1222,7 @@
    "note": "บรรยาย/สอบ",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -1246,7 +1270,7 @@
    "note": "บรรยาย/สอบ",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -1282,7 +1306,7 @@
    "note": "บรรยาย/สอบ",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -1294,7 +1318,7 @@
    "note": "บรรยาย/สอบ",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -1330,7 +1354,7 @@
    "note": "บรรยาย/สอบ",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -1342,7 +1366,7 @@
    "note": "บรรยาย/สอบ",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -1390,7 +1414,7 @@
    "note": "บรรยาย/สอบ",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -1402,7 +1426,7 @@
    "note": "บรรยาย/สอบ",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -1426,7 +1450,7 @@
    "note": "บรรยาย/สอบ",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -1462,7 +1486,7 @@
    "note": "บรรยายป.โท · สำหรับนักศึกษาป.โท/เอก",
    "verified": false,
    "src": "vrooms",
-   "capacity": "1–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -2126,6 +2150,258 @@
    "floorInferred": true
   },
   {
+   "id": "B17:7104",
+   "roomNumber": "7104",
+   "buildingId": "B17",
+   "floor": 1,
+   "type": "ห้องเรียน",
+   "note": "บรรยาย(แอร์) /สอบ · ไม่อนุญาตให้ใช้ · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "20–40",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6203",
+   "roomNumber": "6203",
+   "buildingId": "B17",
+   "floor": 2,
+   "type": "แล็บ",
+   "note": "ป.คอมฯ(แอร์) · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "15–29",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6204",
+   "roomNumber": "6204",
+   "buildingId": "B17",
+   "floor": 2,
+   "type": "แล็บ",
+   "note": "ป.คอมฯ(แอร์) · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "15–29",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6206",
+   "roomNumber": "6206",
+   "buildingId": "B17",
+   "floor": 2,
+   "type": "ห้องเรียน",
+   "note": "ปฏิบัติการ(ปฐมวัย) · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "15–30",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6208",
+   "roomNumber": "6208",
+   "buildingId": "B17",
+   "floor": 2,
+   "type": "ห้องเรียน",
+   "note": "ปฏิบัติการ(ปฐมวัย) · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "15–30",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:7202",
+   "roomNumber": "7202",
+   "buildingId": "B17",
+   "floor": 2,
+   "type": "ห้องประชุม",
+   "note": "ห้องประชุม 7202 (คณะครุศาสตร์) · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "15–30",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6301",
+   "roomNumber": "6301",
+   "buildingId": "B17",
+   "floor": 3,
+   "type": "แล็บ",
+   "note": "ป.คอมฯ(แอร์) · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "15–29",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6302",
+   "roomNumber": "6302",
+   "buildingId": "B17",
+   "floor": 3,
+   "type": "ห้องเรียน",
+   "note": "ห้องเรียนอัจฉริยะ · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "25–50",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6303",
+   "roomNumber": "6303",
+   "buildingId": "B17",
+   "floor": 3,
+   "type": "ห้องเรียน",
+   "note": "ห้องพักอาจารย์ สาขาคณิตศาสตร์ · ห้องพักอาจารย์ สาขาคณิตศาสตร์ · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": null,
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6304",
+   "roomNumber": "6304",
+   "buildingId": "B17",
+   "floor": 3,
+   "type": "ห้องเรียน",
+   "note": "ห้องพักอาจารย์ สาขาการประถมศึกษา · ห้องพักอาจารย์ สาขาการประถมศึกษา · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": null,
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6305",
+   "roomNumber": "6305",
+   "buildingId": "B17",
+   "floor": 3,
+   "type": "ห้องเรียน",
+   "note": "ห้องพักอาจารย์ สาขาภาษาอังกฤษ · ห้องพักอาจารย์ สาขาภาษาอังกฤษ · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": null,
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6306",
+   "roomNumber": "6306",
+   "buildingId": "B17",
+   "floor": 3,
+   "type": "ห้องเรียน",
+   "note": "ห้องพักอาจารย์ สาขาเคมีและวิทยาศาสตร์ทั่วไป · ห้องพักอาจารย์ สาขาเคมีและวิทยาศาสตร์ทั่วไป · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": null,
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6307",
+   "roomNumber": "6307",
+   "buildingId": "B17",
+   "floor": 3,
+   "type": "ห้องเรียน",
+   "note": "ห้องพักอาจารย์ สาขาชีววิทยาและวิทยาศาสตร์ทั่วไป · ห้องพักอาจารย์ สาขาชีววิทยาและวิทยาศาสตร์ทั่วไป · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": null,
+   "floorInferred": true
+  },
+  {
+   "id": "B17:6308",
+   "roomNumber": "6308",
+   "buildingId": "B17",
+   "floor": 3,
+   "type": "ห้องเรียน",
+   "note": "ห้องพักอาจารย์ สาขาการศึกษาปฐมวัย · ห้องพักอาจารย์ สาขาการศึกษาปฐมวัย · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": null,
+   "floorInferred": true
+  },
+  {
+   "id": "B17:7301",
+   "roomNumber": "7301",
+   "buildingId": "B17",
+   "floor": 3,
+   "type": "ห้องประชุม",
+   "note": "ห้องประชุม 7301 (คณะครุศาสตร์) · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "40–80",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:7401",
+   "roomNumber": "7401",
+   "buildingId": "B17",
+   "floor": 4,
+   "type": "ห้องเรียน",
+   "note": "บรรยาย(แอร์) /สอบ · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "20–40",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:7402",
+   "roomNumber": "7402",
+   "buildingId": "B17",
+   "floor": 4,
+   "type": "ห้องเรียน",
+   "note": "บรรยาย(แอร์) /สอบ · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "20–40",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:7403",
+   "roomNumber": "7403",
+   "buildingId": "B17",
+   "floor": 4,
+   "type": "ห้องเรียน",
+   "note": "บรรยาย(แอร์) /สอบ · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "20–40",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:7404",
+   "roomNumber": "7404",
+   "buildingId": "B17",
+   "floor": 4,
+   "type": "ห้องเรียน",
+   "note": "บรรยาย(แอร์) /สอบ · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "20–40",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:7405",
+   "roomNumber": "7405",
+   "buildingId": "B17",
+   "floor": 4,
+   "type": "ห้องเรียน",
+   "note": "บรรยาย(แอร์) /สอบ · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "20–40",
+   "floorInferred": true
+  },
+  {
+   "id": "B17:7406",
+   "roomNumber": "7406",
+   "buildingId": "B17",
+   "floor": 4,
+   "type": "ห้องเรียน",
+   "note": "บรรยาย(แอร์) /สอบ · ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17 · V Rooms ไม่แยกอาคาร B16/B17",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "20–40",
+   "floorInferred": true
+  },
+  {
    "id": "B19:R12",
    "roomNumber": "R12",
    "buildingId": "B19",
@@ -2225,13 +2501,13 @@
    "id": "B24:R48",
    "roomNumber": "R48",
    "buildingId": "B24",
-   "floor": 0,
+   "floor": 1,
    "type": "อื่น ๆ",
    "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · อาคาร 60 ปี เพชรบุรีวิทยาลงกรณ์",
    "verified": false,
    "src": "vrooms",
    "capacity": "20–40",
-   "floorInferred": false
+   "floorInferred": true
   },
   {
    "id": "B25:ห้องจัดเลี้ยง",
@@ -2834,18 +3110,6 @@
    "floorInferred": false
   },
   {
-   "id": "B29:SCCF1",
-   "roomNumber": "SCCF1",
-   "buildingId": "B29",
-   "floor": 0,
-   "type": "ห้องประชุม",
-   "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · ห้องโถงด้านนอก UNI LEARNING CENTER & SAND BOX",
-   "verified": false,
-   "src": "vrooms",
-   "capacity": "100–100",
-   "floorInferred": false
-  },
-  {
    "id": "B29:ARIT004",
    "roomNumber": "ARIT004",
    "buildingId": "B29",
@@ -2927,6 +3191,18 @@
    "verified": false,
    "src": "vrooms",
    "capacity": "1–30",
+   "floorInferred": true
+  },
+  {
+   "id": "B29:SCCF1",
+   "roomNumber": "SCCF1",
+   "buildingId": "B29",
+   "floor": 1,
+   "type": "ห้องประชุม",
+   "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · ห้องโถงด้านนอก UNI LEARNING CENTER & SAND BOX",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "100–100",
    "floorInferred": true
   },
   {
@@ -3545,13 +3821,13 @@
    "id": "B33:SLBF1",
    "roomNumber": "SLBF1",
    "buildingId": "B33",
-   "floor": 0,
+   "floor": 1,
    "type": "ห้องประชุม",
    "note": "Learning Space & Sandox",
    "verified": false,
    "src": "vrooms",
    "capacity": "10–200",
-   "floorInferred": false
+   "floorInferred": true
   },
   {
    "id": "B33:ARIT007",
@@ -3910,7 +4186,7 @@
    "note": "ห้อง SLB 305 ชั้น 3 ห้องรับรองวิทยากร VIP",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -3946,7 +4222,7 @@
    "note": "ห้อง SLB 308 ชั้น 3 ห้องรับรอง VIP",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -4181,13 +4457,13 @@
    "id": "B36:VRU-Thai House",
    "roomNumber": "VRU-Thai House",
    "buildingId": "B36",
-   "floor": 0,
+   "floor": 1,
    "type": "อื่น ๆ",
    "note": "เรือนไทย",
    "verified": false,
    "src": "vrooms",
    "capacity": "10–100",
-   "floorInferred": false
+   "floorInferred": true
   },
   {
    "id": "B39:2667062",
@@ -4378,7 +4654,7 @@
    "note": "ห้องแสดงงานเครื่องปั้นดินเผา · ปฏิบัติการเฉพาะด้านออกแบบฯ · V Rooms ไม่แยกอาคาร B38/B39",
    "verified": false,
    "src": "vrooms",
-   "capacity": "0–Max",
+   "capacity": null,
    "floorInferred": true
   },
   {
@@ -4682,18 +4958,6 @@
    "floorInferred": true
   },
   {
-   "id": "B54:R44",
-   "roomNumber": "R44",
-   "buildingId": "B54",
-   "floor": 0,
-   "type": "ห้องประชุม",
-   "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · ห้องอาคารนิทรรศการโครงการอนุรักษ์พันธุกรรมพืช · V Rooms ไม่แยกอาคาร B53/B54",
-   "verified": false,
-   "src": "vrooms",
-   "capacity": "25–50",
-   "floorInferred": false
-  },
-  {
    "id": "B54:R45",
    "roomNumber": "R45",
    "buildingId": "B54",
@@ -4718,6 +4982,18 @@
    "floorInferred": true
   },
   {
+   "id": "B54:R44",
+   "roomNumber": "R44",
+   "buildingId": "B54",
+   "floor": 1,
+   "type": "ห้องประชุม",
+   "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · ห้องอาคารนิทรรศการโครงการอนุรักษ์พันธุกรรมพืช · V Rooms ไม่แยกอาคาร B53/B54",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "25–50",
+   "floorInferred": true
+  },
+  {
    "id": "B54:R43",
    "roomNumber": "R43",
    "buildingId": "B54",
@@ -4727,6 +5003,18 @@
    "verified": false,
    "src": "vrooms",
    "capacity": "25–50",
+   "floorInferred": true
+  },
+  {
+   "id": "B57:R29",
+   "roomNumber": "R29",
+   "buildingId": "B57",
+   "floor": 1,
+   "type": "อื่น ๆ",
+   "note": "รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง) · สนามกีฬากลาง",
+   "verified": false,
+   "src": "vrooms",
+   "capacity": "250–500",
    "floorInferred": true
   },
   {
