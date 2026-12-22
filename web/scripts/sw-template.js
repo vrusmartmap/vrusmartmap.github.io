@@ -6,7 +6,7 @@ const FONT = 'vru-fonts';
 
 self.addEventListener('install', (e) => {
   // เก็บทีละไฟล์: ไฟล์ไหนโหลดไม่ได้ก็ข้าม ไม่ให้ทั้งชุดล้ม
-  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => c.add(f).catch(() => null)))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => c.add(new Request(f, { cache: 'reload' })).catch(() => null)))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -31,7 +31,8 @@ self.addEventListener('fetch', (e) => {
 
   // หน้าเว็บ (?b= ?r=): เอาจากเน็ตก่อนเพื่อให้ได้ข้อมูลล่าสุด เน็ตล่มค่อยใช้ index ที่เก็บไว้
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((r) => { caches.open(CACHE).then((c) => c.put('./', r.clone())); return r; })
+    // no-cache = ถามเซิร์ฟเวอร์ทุกครั้งว่ามีเวอร์ชันใหม่ไหม (GitHub Pages ให้เบราว์เซอร์จำหน้าเดิมไว้ 10 นาที)
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put('./', copy)); return r; })
       .catch(() => caches.match('./', { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));
     return;
   }
