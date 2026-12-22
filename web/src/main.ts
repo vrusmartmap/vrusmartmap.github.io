@@ -244,6 +244,12 @@ $('listBody').querySelectorAll<HTMLElement>('.li').forEach((el) => (el.onclick =
   }));
 }
 
+$('hShare').onclick = async () => {
+  const url = location.origin + location.pathname;
+  if (navigator.share) { try { await navigator.share({ title: 'VRU Smart Map', text: 'แผนที่ค้นหาอาคารและห้องเรียน มรภ.วไลยอลงกรณ์', url }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์เว็บแล้ว ส่งต่อได้เลย'); } catch { toast(url); }
+};
+
 openFromUrl();
 
 // ---------- ใช้ได้ตอนเน็ตไม่ดี: service worker (เฉพาะเว็บที่ build แล้ว) ----------

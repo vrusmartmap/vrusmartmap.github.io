@@ -28,7 +28,7 @@ for (const [num, planName, cat] of B) {
   <div class="qr">${svg}</div>
   <p class="cta">สแกนเพื่อดูอาคารนี้บนแผนที่</p>
   <p class="url">${esc(url)}</p>
-  <footer>${row ? '' : 'ชื่ออาคารตามแผนผังปี 2559 · รอตรวจสอบหน้างาน<br>'}โครงงานนักศึกษา รายวิชา VGE117</footer>
+  <footer>${row ? '' : 'ชื่ออาคารรอตรวจสอบหน้างาน<br>'}โครงงานนักศึกษา รายวิชา VGE117</footer>
 </section>`);
   list.push(`${code}\t${name}\t${url}`);
 }
