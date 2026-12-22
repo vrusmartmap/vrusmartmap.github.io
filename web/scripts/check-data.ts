@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BLDGS, byCode } from '../src/catalog.ts';
+import { GUESS_FLOORS } from './lib/aerial.ts';
 import { TASKS } from '../src/data/services.ts';
 import { FLOORS_RAISED, roomSources } from '../src/catalog.ts';
 
@@ -46,6 +47,19 @@ for (const f of FLOORS_RAISED) warn(`${f.code}: แผนผังบอก ${f.
 
 // 3) งานที่ค้นหา (TASKS) ต้องชี้ไปอาคารที่มีอยู่
 for (const t of TASKS) if (!BLDGS.some((b) => b.num === t.b)) err(`งาน "${t.l}" ชี้ไปอาคารเลข ${t.b} ที่ไม่มีในแผนผัง`);
+
+// 4) แผนผัง: อาคารทับกัน, จำนวนชั้นที่ยังนับไม่ได้, บริการที่ชั้นเกินอาคาร, พิกัด GPS อยู่ในมหาวิทยาลัย
+for (const b of BLDGS) {
+  if (GUESS_FLOORS.includes(b.num)) warn(`${b.code} ${b.name}: จำนวนชั้น (${b.floors}) ยังนับจากรูปไม่ได้`);
+  for (const f of Object.keys(b.web?.floors ?? {})) if (+f > b.floors) err(`${b.code}: มีบริการชั้น ${f} แต่อาคารมี ${b.floors} ชั้น`);
+  const [lat, lng] = b.gps ?? [0, 0];
+  if (!(lat > 14.12 && lat < 14.15 && lng > 100.59 && lng < 100.63)) err(`${b.code}: พิกัด GPS ${lat},${lng} อยู่นอกมหาวิทยาลัย`);
+  for (const o of BLDGS) if (o.num > b.num && b.kind !== 'houses' && o.kind !== 'houses') for (const p of b.rects) for (const q of o.rects) {
+    if (p[5] || q[5]) continue;
+    const w = Math.min(p[0] + p[2], q[0] + q[2]) - Math.max(p[0], q[0]), h = Math.min(p[1] + p[3], q[1] + q[3]) - Math.max(p[1], q[1]);
+    if (w > 3 && h > 3) warn(`${b.code} กับ ${o.code} ทับกัน ${w.toFixed(0)}×${h.toFixed(0)} pt`);
+  }
+}
 
 const bySrc = { sheet: 0, field: 0, vrooms: 0, both: 0 };
 for (const b of BLDGS) for (const r of b.rooms) {

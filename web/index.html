@@ -27,7 +27,7 @@
 
 <div id="top">
   <div class="left">
-    <div class="brand"><div class="mark">VRU</div><div><b>SMART MAP</b><small>แผนที่ค้นหาอาคาร · v0.6</small></div></div>
+    <div class="brand"><div class="mark">VRU</div><div><b>SMART MAP</b><small>แผนที่ค้นหาอาคาร · v0.7</small></div></div>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" enterkeyhint="search" placeholder="จะไปทำอะไร? เช่น จ่ายค่าเทอม, กยศ, 15-409" autocomplete="off" aria-label="ค้นหาห้อง อาคาร หรือเรื่องที่จะไปทำ">
@@ -47,6 +47,11 @@
   </div>
 </div>
 
+<div id="home">
+  <div class="hrow" id="hTasks" aria-label="เรื่องที่ทำบ่อย"></div>
+  <div class="hrow" id="hCats" aria-label="แสดงเฉพาะหมวด"></div>
+</div>
+
 <div id="layers" role="group" aria-label="ชั้นข้อมูล">
   <h3>ชั้นข้อมูล <small>LAYERS</small></h3>
   <label><input type="checkbox" data-layer="buildings" checked><span class="sw"></span>อาคาร</label>
@@ -54,6 +59,7 @@
   <label><input type="checkbox" data-layer="zones" checked><span class="sw"></span>โซน (หน้ามอ / กลางมอ / หลังมอ)</label>
   <label><input type="checkbox" data-layer="services" checked><span class="sw"></span>จุดบริการ</label>
   <label><input type="checkbox" data-layer="trees" checked><span class="sw"></span>ต้นไม้</label>
+  <p class="lnote">ถนนเส้นประ = แนวที่ภาพถ่ายเห็นไม่ชัด รอทีมเดินยืนยัน<br>ตำแหน่งอาคารวัดจากภาพถ่ายทางอากาศ ธ.ค. 2569</p>
 </div>
 
 <aside id="panel" aria-live="polite">
@@ -70,14 +76,12 @@
     <div id="pAbout"></div>
     <div id="pSvc"></div>
     <div class="sec" id="pRoomsSec"><h4><span>ชั้น · ห้อง</span><span>ROOMS</span></h4><div id="pRooms"></div></div>
-    <div class="sec"><h4><span>ลิงก์ตรง (สำหรับ QR)</span><span>DEEP LINK</span></h4><div class="todo" id="pLink"></div></div>
     <div class="nav"><button id="pPrev">← อาคารก่อนหน้า</button><button id="pNext">อาคารถัดไป →</button></div>
   </div>
   <div class="p-foot">
-    <button class="btn" id="pNav" disabled><svg viewBox="0 0 24 24"><path d="M12 2 4 21l8-4 8 4z"/></svg>นำทางด้วย Google Maps</button>
+    <button class="btn" id="pNav"><svg viewBox="0 0 24 24"><path d="M12 2 4 21l8-4 8 4z"/></svg>นำทางด้วย Google Maps</button>
     <button class="btn ghost" id="pCopy" title="คัดลอกลิงก์" aria-label="คัดลอกลิงก์"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
     <button class="btn ghost" id="pView" title="ดูใน 3D" aria-label="สลับมุมมอง 2D / 3D"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></button>
-    <div class="hint2">ปุ่มนำทางจะเปิดใช้เมื่อได้พิกัดจุดอ้างอิงครบ</div>
   </div>
 </aside>
 

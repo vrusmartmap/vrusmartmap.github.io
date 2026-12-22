@@ -15,13 +15,16 @@ import vroomsData from './data/vrooms.json';
 import { ABBR, ALIAS, BCODE, SERVICES, ZONE_Y, type BuildingServices, type CatKey, type ZoneNum } from './data/services.ts';
 import type { Building, FloorService, Room, Zone } from './types.ts';
 
-export type Rect = [number, number, number, number, (number | null)?, number?];
-type PlanRow = [number, string, string, number, Rect[], string?];
+/** [x, y, กว้าง, ลึก, ชั้น?, องศา?, สีหลังคา?, ชนิดหลังคา?] */
+export type Rect = [number, number, number, number, (number | null)?, number?, string?, string?];
+export interface Look { wall: string; accent: string; glass?: string; facade?: string }
+type PlanRow = [number, string, string, number, Rect[], (string | null)?, (Look | null)?];
 export type Pt = [number, number];
 export interface PlanMap {
-  roads: [number, Pt[]][]; water: Pt[][]; forest: Pt[][]; parking: Pt[][]; field: Pt[][]; garden: Pt[][];
+  /** [กว้าง, จุด, 1 = รอทีมยืนยันแนว] */ roads: [number, Pt[], number?][]; water: Pt[][]; forest: Pt[][]; parking: Pt[][]; field: Pt[][]; garden: Pt[][];
   courts: [number, number, number, number][]; trees: [number, number, number][];
-  stadium: { cx: number; cy: number; L: number; W: number; stand: [number, number, number, number] };
+  stadium: { cx: number; cy: number; L: number; W: number };
+  deco: { fountains: Pt[]; island: [number, number, number, number][]; waterTower: Pt; pavilions: [number, number, number][]; sheds: [number, number, number, number, string][] };
 }
 
 export interface Photo { src: string; caption: string }
@@ -37,6 +40,10 @@ export interface Bld {
   floors: number;
   rects: Rect[];
   kind?: string;
+  /** สีจริงจากรูปอาคาร (scripts/lib/aerial.ts) */
+  look: Look | null;
+  /** พิกัดปลายทางนำทาง จากแผนที่ทางการของมหาวิทยาลัย */
+  gps: [number, number];
   /** จุดกลางกรอบอาคารบนแผนผัง (pt) */
   cx: number;
   cy: number;
@@ -59,10 +66,12 @@ export interface Bld {
 const ZONE_NUM: Record<Zone, ZoneNum> = { front: 1, middle: 2, back: 3 };
 const NOTE: Record<number, string> = {
   ...(plan as unknown as { NOTE?: Record<number, string> }).NOTE,
-  1: 'รูปทรงอ้างอิงภาพออกแบบอาคาร',
 };
 
 export const MAP = (plan as unknown as { MAP: PlanMap }).MAP;
+const GEO = (plan as unknown as { GEO: { at: Record<number, [number, number]> } }).GEO;
+/** รหัสเดิมที่รวมกับอาคารอื่นแล้ว (QR/ลิงก์เก่ายังใช้ได้) */
+const MERGED = (plan as unknown as { MERGED: Record<number, number> }).MERGED;
 export const codeOf = (num: number) => (num > 100 ? 'U' + (num - 100) : 'B' + String(num).padStart(2, '0'));
 export const zoneOfY = (y: number): ZoneNum => (y < ZONE_Y[0] ? 1 : y < ZONE_Y[1] ? 2 : 3);
 
@@ -105,7 +114,7 @@ export const roomSources = srcList;
 /** อาคารที่จำนวนชั้นถูกปรับขึ้นตามเลขห้อง (ให้ check-data รายงาน) */
 export const FLOORS_RAISED: { code: string; from: number; to: number }[] = [];
 
-export const BLDGS: Bld[] = (plan as unknown as { B: PlanRow[] }).B.map(([num, planName, cat, floors, rects, kind]) => {
+export const BLDGS: Bld[] = (plan as unknown as { B: PlanRow[] }).B.map(([num, planName, cat, floors, rects, kind, look]) => {
   const code = codeOf(num);
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const [x, y, w, h, , rot] of rects) {
@@ -128,7 +137,7 @@ export const BLDGS: Bld[] = (plan as unknown as { B: PlanRow[] }).B.map(([num, p
   const topRoom = Math.max(0, ...rooms.map((r) => r.floor));
   if (!sheet?.floors && topRoom > baseFloors) FLOORS_RAISED.push({ code, from: baseFloors, to: topRoom });
   return {
-    num, code, planName, cat: cat as CatKey, rects, kind,
+    num, code, planName, cat: cat as CatKey, rects, kind: kind ?? undefined, look: look ?? null, gps: GEO.at[num],
     name: sheet?.name || planName,
     floors: sheet?.floors ?? Math.max(baseFloors, topRoom),
     cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0,
@@ -152,7 +161,7 @@ export function findBuilding(s: string): Bld | undefined {
   const m = v.match(/^B?0*(\d{1,3})$/);
   if (m) return byNum.get(Number(m[1]));
   const u = v.match(/^U(\d{1,2})$/);
-  if (u) return byNum.get(100 + Number(u[1]));
+  if (u) { const n = 100 + Number(u[1]); return byNum.get(MERGED[n] ?? n); }
   return byCode.get(v);
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "vru-smart-map",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
     "import:vrooms": "tsx scripts/import-vrooms.ts",
     "data:check": "tsx scripts/check-data.ts",
     "checklist": "tsx scripts/make-checklist.ts",
+    "worksheet": "tsx scripts/make-worksheet.ts",
     "typecheck": "tsc --noEmit",
     "plan": "tsx scripts/sync-plan.ts",
     "models:check": "tsx scripts/check-models.ts",

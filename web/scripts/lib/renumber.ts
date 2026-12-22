@@ -5,6 +5,7 @@
  * จับคู่ 27 พ.ย. 2569: ชื่อตรงกัน + fit affine จากตำแหน่งหมุดในภาพแผนผังใหม่ → พิกัดแผนผัง 2559 (คลาดส่วนใหญ่ < 35 pt)
  * - from: เลขอาคารในแผนผัง 2559 (101–105 = U1–U5 เดิม) · pick: ใช้เฉพาะกรอบลำดับที่ระบุ · rects: กรอบใหม่ (pt)
  * - อาคารเดิมที่ไม่มีเลขในแผนผังใหม่ → U1–U11 (เลข 101–111)
+ * ชื่อหอพัก 43–52 และ 21–23 ตามแผนที่ทางการ map.vru.ac.th (22 ธ.ค. 2569) · ฐานอาคารจริงอยู่ใน aerial.ts (ทับ rects ที่นี่)
  * ตารางตรวจด้วยตา: แผนผังใหม่/จับคู่แผนผังใหม่.csv (โฟลเดอร์งานของเจ้าของโค้ด)
  */
 import type { PdfBuilding, PdfRect } from './plan.ts';
@@ -38,9 +39,9 @@ export const ROWS: Row[] = [
   { n: 18, from: 18, name: 'กองพัฒนานักศึกษา' },
   { n: 19, from: 19, name: 'คณะวิทยาศาสตร์และเทคโนโลยี' },
   { n: 20, from: 23, name: 'อาคารพยาบาล' },
-  { n: 21, from: 22, name: 'ร้านสะดวกซื้อ' },
-  { n: 22, from: 21, name: 'ธนาคาร' },
-  { n: 23, from: 11, name: 'อาคารแสดงผลงานนักศึกษา' },
+  { n: 21, from: 22, name: 'ร้านสะดวกซื้อ (Tops daily)' },
+  { n: 22, from: 21, name: 'ธนาคารกรุงไทย' },
+  { n: 23, from: 11, name: 'อาคารซิมโฟนี่ (VRU Wind Symphony)' },
   { n: 24, from: 12, name: 'อาคาร 60 ปี วไลยอลงกรณ์' },
   { n: 25, from: 30, name: 'อาคารปฏิบัติการคหกรรมศาสตร์' },
   { n: 26, rects: box(195.9, 784.5), name: 'งานสื่อสารองค์กรและการตลาด', cat: 'service', floors: 2, note: APPROX },
@@ -60,16 +61,16 @@ export const ROWS: Row[] = [
   { n: 40, from: 38, name: 'หอพักโกเมน' },
   { n: 41, from: 37, name: 'หอพักเพทาย' },
   { n: 42, from: 36, name: 'ยิมเนเซียม 2' },
-  { n: 43, rects: [[431.8, 1446.1, 15.9, 48.5], [432.8, 1498, 18.1, 23.6]], name: 'หอพักนักศึกษา 43', cat: 'dorm', floors: 8, note: SPLIT },
-  { n: 44, rects: [[431.1, 1521.6, 15.9, 48.5]], name: 'หอพักนักศึกษา 44', cat: 'dorm', floors: 8, note: SPLIT },
-  { n: 45, rects: [[378.8, 1483.8, 15.9, 48.5]], name: 'หอพักนักศึกษา 45', cat: 'dorm', floors: 8, note: SPLIT },
-  { n: 46, rects: [[378.8, 1535.5, 15.9, 71.9]], name: 'หอพักนักศึกษา 46', cat: 'dorm', floors: 8, note: SPLIT },
-  { n: 47, rects: [[351.4, 1498, 15.9, 109.4]], name: 'หอพักนักศึกษา 47', cat: 'dorm', floors: 8, note: SPLIT },
-  { n: 48, rects: [[323.9, 1517.2, 15.9, 48.5]], name: 'หอพักนักศึกษา 48', cat: 'dorm', floors: 8, note: SPLIT },
-  { n: 49, rects: dorm(421), name: 'หอพักนักศึกษานานาชาติ 49', cat: 'dorm', floors: 8, note: SPLIT },
-  { n: 50, rects: dorm(392), name: 'หอพักนักศึกษานานาชาติ 50', cat: 'dorm', floors: 8, note: SPLIT },
-  { n: 51, rects: dorm(363), name: 'หอพักนักศึกษานานาชาติ 51', cat: 'dorm', floors: 8, note: SPLIT },
-  { n: 52, rects: dorm(334), name: 'หอพักนักศึกษานานาชาติ 52', cat: 'dorm', floors: 8, note: SPLIT },
+  { n: 43, rects: [[431.8, 1446.1, 15.9, 48.5], [432.8, 1498, 18.1, 23.6]], name: 'หอพักทับทิม', cat: 'dorm', floors: 8, note: SPLIT },
+  { n: 44, rects: [[431.1, 1521.6, 15.9, 48.5]], name: 'หอพักมรกต', cat: 'dorm', floors: 8, note: SPLIT },
+  { n: 45, rects: [[378.8, 1483.8, 15.9, 48.5]], name: 'หอพักบุษราคัม', cat: 'dorm', floors: 8, note: SPLIT },
+  { n: 46, rects: [[378.8, 1535.5, 15.9, 71.9]], name: 'หอพักนิลรัตน์', cat: 'dorm', floors: 8, note: SPLIT },
+  { n: 47, rects: [[351.4, 1498, 15.9, 109.4]], name: 'หอพักเพชร', cat: 'dorm', floors: 8, note: SPLIT },
+  { n: 48, rects: [[323.9, 1517.2, 15.9, 48.5]], name: 'หอพักมุกดา', cat: 'dorm', floors: 8, note: SPLIT },
+  { n: 49, rects: dorm(421), name: 'หอพักนานาชาติ อาคาร A', cat: 'dorm', floors: 8, note: SPLIT },
+  { n: 50, rects: dorm(392), name: 'หอพักนานาชาติ อาคาร B', cat: 'dorm', floors: 8, note: SPLIT },
+  { n: 51, rects: dorm(363), name: 'หอพักนานาชาติ อาคาร C', cat: 'dorm', floors: 8, note: SPLIT },
+  { n: 52, rects: dorm(334), name: 'VRU HOTEL', cat: 'dorm', floors: 8, note: SPLIT },
   { n: 53, from: 46, name: 'ศูนย์ประสานงานโครงการอนุรักษ์พันธุกรรมพืช' },
   { n: 54, from: 104, name: 'อาคารปฏิบัติการโครงการอนุรักษ์พันธุกรรมพืช', cat: 'service' },
   { n: 55, rects: box(228.9, 1566.4), name: 'Valaya Hub', cat: 'service', floors: 2, note: APPROX },
@@ -85,7 +86,7 @@ export const ROWS: Row[] = [
   { n: 104, from: 29, name: 'ศูนย์เรียนรู้เศรษฐกิจพอเพียง', note: NOT_ON_NEW },
   { n: 105, from: 35, name: 'อาคารกีฬาในร่ม 2 (ชื่อตามแผนผัง 2559)', note: NOT_ON_NEW },
   { n: 106, from: 42, name: 'อาคารกิจกรรมนักศึกษาคณะเทคโนโลยีอุตสาหกรรม', note: NOT_ON_NEW },
-  { n: 107, from: 47, name: 'อาคารศูนย์การศึกษาพัฒนาความหลากหลายฯ (โรงเรือน)', note: NOT_ON_NEW },
+  { n: 107, from: 47, name: 'โรงเรือนเพาะปลูก (โครงการอนุรักษ์พันธุกรรมพืช)', note: NOT_ON_NEW },
   { n: 108, from: 48, name: 'บ้านพักอาจารย์และบุคลากร' },
   { n: 109, from: 101, name: 'อาคารไม่มีหมายเลข (ข้างอาคารพยาบาล)' },
   { n: 110, from: 102, name: 'อาคารไม่มีหมายเลข (เหนืออาคารเรียนรวมสังคมศาสตร์)' },

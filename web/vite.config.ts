@@ -38,6 +38,8 @@ const serviceWorker = (): Plugin => {
         .filter((f) => !/^(assets\/(app|GLTFLoader|DRACOLoader)-|draco\/|models\/|photos\/)/.test(f));
       const h = createHash('sha1');
       for (const f of list.sort()) h.update(f).update(readFileSync(join(outDir, f)));
+      // โมเดล/โค้ด 3D ไม่อยู่ในรายการโหลดล่วงหน้า แต่ถ้าเปลี่ยนต้องล้างแคชเก่าด้วย
+      for (const f of files.map((p) => relative(outDir, p).replace(/\\/g, '/')).filter((f) => f.startsWith('models/') && !f.startsWith('models/_test/')).sort()) h.update(f).update(readFileSync(join(outDir, f)));
       const tpl = readFileSync(new URL('./scripts/sw-template.js', import.meta.url), 'utf8');
       writeFileSync(join(outDir, 'sw.js'), tpl.replace('__VERSION__', h.digest('hex').slice(0, 10)).replace('__FILES__', JSON.stringify(['./', ...list])));
     },

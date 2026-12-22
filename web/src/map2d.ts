@@ -3,8 +3,8 @@
  * พิกัดทั้งหมดเป็น pt ของ PDF แผนผัง: x → ตะวันออก, y → ใต้ (ห่างจากถนนพหลโยธิน)
  * ป้ายชื่อและจุดบริการเป็น HTML ทับบน SVG (คลาส .tag / .svcpin เดียวกับฉาก 3D)
  */
-import { BLDGS, MAP, byNum, type Bld, type Pt } from './catalog.ts';
-import { CATS, ZONE_Y, type ZoneNum } from './data/services.ts';
+import { BLDGS, MAP, byNum, type Bld, type Pt, type Rect } from './catalog.ts';
+import { CATS, ZONE_Y, type CatKey, type ZoneNum } from './data/services.ts';
 
 export type LayerName = 'buildings' | 'labels' | 'zones' | 'services' | 'trees';
 
@@ -64,12 +64,20 @@ function draw() {
   for (const p of MAP.forest) el('polygon', { points: pts(p), class: 'm-forest' }, ground);
   for (const p of MAP.parking) el('polygon', { points: pts(p), class: 'm-park' }, ground);
   for (const p of MAP.water) el('polygon', { points: pts(p), class: 'm-water' }, ground);
-  for (const [x, y, w, hh] of MAP.courts) el('rect', { x, y, width: w, height: hh, class: 'm-court' }, ground);
-  const st = MAP.stadium;
-  el('ellipse', { cx: st.cx, cy: st.cy, rx: st.L / 2, ry: st.W / 2, class: 'm-track' }, ground);
-  el('ellipse', { cx: st.cx, cy: st.cy, rx: st.L / 2 - 14, ry: st.W / 2 - 14, class: 'm-pitch' }, ground);
-  const roads = el('g', { class: 'm-roads' }, ground);
-  for (const [w, p] of MAP.roads) el('polyline', { points: pts(p), 'stroke-width': Math.max(w, 3) }, roads);
+  for (const [x, y, w, hh] of MAP.courts) el('rect', { x, y, width: w, height: hh, class: y > 1850 ? 'm-court sand' : 'm-court' }, ground);
+  // ถนน: ขอบทาง → ผิวถนน → เส้นกลาง (เส้นประ = รอทีมยืนยันแนว)
+  const rc = el('g', { class: 'm-rcase' }, ground), rf = el('g', { class: 'm-roads' }, ground), rl = el('g', { class: 'm-rline' }, ground);
+  for (const [w, p, guess] of MAP.roads) {
+    el('polyline', { points: pts(p), 'stroke-width': w + 1.8, class: guess ? 'gs' : '' }, rc);
+    el('polyline', { points: pts(p), 'stroke-width': w, class: w < 6 ? 'path' : '' }, rf);
+    if (w >= 9 && !guess) el('polyline', { points: pts(p) }, rl);
+  }
+  const deco = el('g', { class: 'm-deco' }, ground), D = MAP.deco;
+  for (const [x, y, rx, ry] of D.island) el('ellipse', { cx: x, cy: y, rx, ry, class: 'm-garden' }, deco);
+  for (const [x, y] of D.fountains) for (const r of [5, 2]) el('circle', { cx: x, cy: y, r, class: 'm-fount' }, deco);
+  for (const [x, y, w, hh] of D.sheds) el('rect', { x, y, width: w, height: hh, rx: 1, class: 'm-shed' }, deco);
+  for (const [x, y, r] of D.pavilions) el('circle', { cx: x, cy: y, r, class: 'm-pav' }, deco);
+  el('circle', { cx: D.waterTower[0], cy: D.waterTower[1], r: 5, class: 'm-tower' }, deco);
 
   const zones = g('m-zones');
   for (const z of [1, 2, 3] as ZoneNum[]) {
@@ -83,12 +91,37 @@ function draw() {
   const d = MAP.trees.map(([x, y, s]) => { const r = 2.6 * s; return `M${x - r},${y}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`; }).join('');
   el('path', { d, class: 'm-tree' }, trees);
 
+  // เงาตามความสูงจริง (จำนวนชั้น) แยกชั้นไว้ใต้อาคารทุกหลัง
+  const rot = (r: Rect): Record<string, string> => (r[5] ? { transform: `rotate(${r[5]} ${r[0] + r[2] / 2} ${r[1] + r[3] / 2})` } : {});
+  const sh = g('m-shadow');
+  for (const b of BLDGS) for (const r of b.rects) {
+    const hgt = Math.min(12, (r[4] || b.floors) * 0.95), q = el('g', { transform: `translate(${hgt * 0.62} ${hgt})` }, sh);
+    el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], rx: 1.2, ...rot(r) }, q);
+  }
   const blds = g('m-blds');
   for (const b of BLDGS) {
     const gb = el('g', { class: 'm-b', 'data-n': b.num, style: `--c:${CATS[b.cat].c}` }, blds) as SVGGElement;
     el('title', {}, gb).textContent = `${b.code} ${b.name}`;
-    for (const [x, y, w, hh, , rot] of b.rects) {
-      el('rect', { x, y, width: w, height: hh, ...(rot ? { transform: `rotate(${rot} ${x + w / 2} ${y + hh / 2})` } : {}) }, gb);
+    if (b.kind === 'stand') { // สนามกีฬา: กดที่ลู่หรือสนามก็เลือกได้
+      const { cx, cy, L, W: w } = MAP.stadium;
+      const oval = (i: number, cls: string) => el('rect', { x: cx - L / 2 + i, y: cy - w / 2 + i, width: L - 2 * i, height: w - 2 * i, rx: w / 2 - i, class: cls }, gb);
+      oval(0, 'm-track'); for (const i of [4, 8]) oval(i, 'm-lane'); oval(12.5, 'm-pitch');
+      const x0 = cx - 73, x1 = cx + 73, y0 = cy - w / 2 + 16, y1 = cy + w / 2 - 16;
+      el('path', { d: `M${x0},${y0}H${x1}V${y1}H${x0}ZM${cx},${y0}V${y1}`, class: 'm-mark' }, gb); el('circle', { cx, cy, r: 12, class: 'm-mark' }, gb);
+    }
+    for (const r of b.rects) {
+      const [x, y, w, hh] = r, box = el('g', rot(r), gb), t = r[7];
+      el('rect', { x, y, width: w, height: hh, rx: b.kind === 'octagon' ? w * 0.3 : 1.2, class: 'm-roof' }, box);
+      if (b.kind === 'pool') { el('rect', { x: 203, y: 390, width: 21, height: 37, class: 'm-poolw' }, box); continue; }
+      if (w * hh < 160 || b.kind === 'stand') continue;
+      // เส้นหลังคา: จั่ว/ปั้นหยา = สันกลาง, แบน = ขอบดาดฟ้า
+      const long = w >= hh, m = Math.min(w, hh), i = t === 'hip' || !t ? m * 0.42 : 0;
+      if (t === 'flat') el('rect', { x: x + 2, y: y + 2, width: w - 4, height: hh - 4, class: 'm-ridge' }, box);
+      else {
+        const a = long ? [x + i, y + hh / 2] : [x + w / 2, y + i], c = long ? [x + w - i, y + hh / 2] : [x + w / 2, y + hh - i];
+        el('path', { d: `M${a}L${c}` + (i ? (long ? `M${x},${y}L${a}L${x},${y + hh}M${x + w},${y}L${c}L${x + w},${y + hh}` : `M${x},${y}L${a}L${x + w},${y}M${x},${y + hh}L${c}L${x + w},${y + hh}`) : ''), class: 'm-ridge' }, box);
+        el('rect', long ? { x, y: y + hh / 2, width: w, height: hh / 2, class: 'm-shade' } : { x: x + w / 2, y, width: w / 2, height: hh, class: 'm-shade' }, box);
+      }
     }
     bldEls.set(b.num, gb);
   }
@@ -230,9 +263,18 @@ export function setSelected(b: Bld | null) {
   dirty = true;
 }
 
+let only: CatKey | null = null;
+/** แสดงเฉพาะหมวด (null = ทุกหมวด) */
+export function setCategory(c: CatKey | null) {
+  only = c;
+  for (const b of BLDGS) bldEls.get(b.num)!.classList.toggle('dim', !!c && b.cat !== c);
+  dirty = true;
+}
+
 export function setLayer(name: LayerName, on: boolean) {
   layers[name] = on;
   const id = { buildings: 'm-blds', zones: 'm-zones', trees: 'm-trees' } as Record<string, string>;
+  if (name === 'buildings') svg.querySelector('#m-shadow')!.classList.toggle('off', !on);
   if (id[name]) svg.querySelector('#' + id[name])!.classList.toggle('off', !on);
   dirty = true;
 }
@@ -272,7 +314,7 @@ function placeTags() {
     const t = tags.get(b.num)!;
     const p = toScreen(b.cx, b.cy - b.h / 2);
     const isSel = selected === b;
-    const show = (layers.labels && layers.buildings) || isSel;
+    const show = (layers.labels && layers.buildings && (!only || b.cat === only)) || isSel;
     const wpx = near || isSel ? 30 + short(b.name).length * 6.2 : 34;
     const box: [number, number, number, number] = [p.x - wpx / 2, p.y - 30, p.x + wpx / 2, p.y - 6];
     const off = p.x < -60 || p.x > W + 60 || p.y < -20 || p.y > H + 40;
@@ -286,7 +328,7 @@ function placeTags() {
   }
   for (const { b, el: pe } of pins) {
     const p = toScreen(b.cx + b.w / 2, b.cy - b.h / 2);
-    const hide = !layers.services || p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30;
+    const hide = !layers.services || (!!only && b.cat !== only) || p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30;
     pe.classList.toggle('hide', hide);
     if (!hide) pe.style.transform = `translate(${p.x - 13}px,${p.y - 13}px)`;
   }

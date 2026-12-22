@@ -24,10 +24,10 @@ const BUILDING: Record<string, [string, string?] | null> = {
   'อาคารคณะวิทยาการจัดการ': ['B28'],
   'อาคารคณะมนุษยศาสตร์และสังคมศาสตร์': ['B32'],
   'อาคารศูนย์วิทยาศาสตร์': ['B13'],
-  'อาคารส่งเสริมการเรียนรู้': ['B08'],
+  'อาคารส่งเสริมการเรียนรู้': ['B08'], // ห้อง สสร.904 อยู่ชั้น 9 และรูปอาคารสูง ~10 ชั้น,
   'อาคารคณะเทคโนโลยีการเกษตร': ['B15', 'V Rooms ไม่แยกอาคาร B14/B15'],
   'อาคาร 75 ปี วไลยอลงกรณ์': ['B12'],
-  'อาคารคณะครุศาสตร์': ['B17', 'V Rooms ไม่แยกอาคาร B16/B17'],
+  'อาคารคณะครุศาสตร์': ['B17'],
   'อาคารคหกรรมศาสตร์': ['B25'],
   'อาคารคณะวิทยาศาสตร์และเทคโนโลยี': ['B19'],
   'อาคารสำนักวิทยบริการและเทคโนโลยีสารสนเทศ': ['B31'],
@@ -43,7 +43,7 @@ const BUILDING: Record<string, [string, string?] | null> = {
 
 /** อาคารที่ปิดการจองในระบบทั้งหลัง แต่ห้องยังใช้เรียนจริง → นำ Cancelled เข้ามาด้วย (เจ้าของโค้ดยืนยัน 15 ธ.ค. 2569) */
 const KEEP_CANCELLED: Record<string, string> = {
-  'อาคารคณะครุศาสตร์': 'ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน) · เลข 6xxx/7xxx อาจเป็นคนละหลัง B16/B17',
+  'อาคารคณะครุศาสตร์': 'ปิดการจองในระบบ V Rooms (ห้องยังใช้งาน)',
 };
 
 /** ห้องที่ V Rooms จัดกลุ่มรวม (สนามกีฬา/โรงยิม/ลาน) → จับคู่รายห้อง · null = ยังไม่รู้ว่าที่ไหน */
@@ -53,6 +53,18 @@ const ROOM_BUILDING: Record<string, string | null> = {
   'R29': 'B57', // สนามกีฬากลาง (หลังมอ) — เจ้าของโค้ดยืนยัน
   'R28': null, // โรงยิมเนเซียม 3 — แผนผังมียิม 1 (B11), ยิม 2 (B42) ยังไม่รู้ว่ายิม 3 คือหลังไหน
 };
+
+/**
+ * V Rooms บอกแค่ชื่อคณะ แต่รหัสห้องบอกหลังได้ (หลักฐานจากรูปอาคารใน map.vru.ac.th 22 ธ.ค. 2569):
+ * - ป้ายหน้า B17 เขียน "อาคาร ๗" และเห็นเลขห้อง 7104 → 7xxx = B17, 6xxx = B16 · ป้ายบน B32 "อาคาร ๘" → 8xxx
+ * - ก101–ก404 มี 4 ชั้น = B14 (อาคารปฏิบัติการเทคโนโลยีการเกษตร สูง 4 ชั้น) ส่วน B15 เป็นอาคารชั้นเดียว
+ * - ป1xxx–ป4xxx = โรงปฏิบัติการ 4 หลังของ B38 · R42/R43 ชื่อห้องระบุอาคารศูนย์ประสานงานฯ = B53
+ */
+const BY_CODE: [string, RegExp, string][] = [
+  ['B17', /^6\d{3}$/, 'B16'], ['B17', /^7\d{3}$/, 'B17'], ['B15', /^ก\.?\s?\d{3}$/, 'B14'], ['B39', /^ป\d{4}$/, 'B38'], ['B39', /^9\d{3}$/, 'B39'], ['B54', /^R4[23]$/, 'B53'], ['B54', /^R45$/, 'B54'],
+];
+/** ชั้นที่รู้จากแหล่งอื่นในเว็บ: ห้องประชุมผู้บริหาร (บริการ B02 ชั้น 3), Inspiration Lab (B31 ชั้น 2), Learning Space (ARIT004–006 อยู่ชั้น 1) */
+const KNOWN_FLOOR: Record<string, number> = { RVIP01: 3, RVIP02: 3, RVIP03: 3, ARIT002: 2, ARIT025: 1 };
 
 /** จำนวนชั้นจากแผนผัง: อาคารชั้นเดียวให้ห้องอยู่ชั้น 1 */
 const PLAN_FLOORS = new Map<string, number>((JSON.parse(readFileSync(join(ROOT, 'src/data/plan.json'), 'utf8')).B as [number, string, string, number][])
@@ -89,7 +101,7 @@ export function floorOf(code: string, bId: string, name = ''): number {
   if ((m = c.match(/^SLB ?(\d)\d{2}$/))) return +m[1];
   if ((m = c.match(/^ป\d(\d)\d{2}$/))) return +m[1];
   // อาคารคณะใช้เลข 4 หลัก: หลักแรก = เลขอาคารของคณะ, หลักสอง = ชั้น (8203 → ชั้น 2)
-  if (['B17', 'B19', 'B32', 'B39'].includes(bId) && (m = c.match(/^(?:HUSO )?[5-9](\d)\d{2}(?:-\d)?$/))) return +m[1];
+  if (['B16', 'B17', 'B19', 'B32', 'B39'].includes(bId) && (m = c.match(/^(?:HUSO )?[5-9](\d)\d{2}(?:-\d)?$/))) return +m[1];
   return 0;
 }
 
@@ -109,12 +121,13 @@ for (const r of rows) {
   const code0 = r[C.code].trim();
   const map: [string, string?] | null | undefined = code0 in ROOM_BUILDING ? (ROOM_BUILDING[code0] ? [ROOM_BUILDING[code0]!] : null) : BUILDING[name];
   if (!map) { rep.unmapped.set(`${name} / ${code0} ${r[C.name]}`, (rep.unmapped.get(`${name} / ${code0} ${r[C.name]}`) ?? 0) + 1); continue; }
-  const [bId, mapNote0] = map;
+  const hit = BY_CODE.find(([b, re]) => b === map[0] && re.test(canonRoom(code0)));
+  const [bId, mapNote0]: [string, string?] = hit ? [hit[2]] : map;
   const mapNote = [r[C.st] === 'Cancelled' ? keep : '', mapNote0].filter(Boolean).join(' · ');
   const roomNumber = canonRoom(r[C.code]);
   const id = `${bId}:${roomNumber}`;
   if (out.has(id)) { rep.dup.push(`${r[C.code]} (= ${roomNumber})`); continue; }
-  const floor = floorOf(roomNumber, bId, r[C.name] ?? '') || (PLAN_FLOORS.get(bId) === 1 ? 1 : 0);
+  const floor = KNOWN_FLOOR[roomNumber] || floorOf(roomNumber, bId, r[C.name] ?? '') || (PLAN_FLOORS.get(bId) === 1 ? 1 : 0);
   const bookingId = /^(ARIT|RVIP|R\d|FMSCA|SCCF|AGRI|\d{7})/i.test(roomNumber);
   if (!floor) rep.noFloor++;
   const label = [r[C.name], r[C.det]].map((s) => s?.trim()).filter((s) => s && s !== '-' && s !== roomNumber).join(' · ');
@@ -123,7 +136,7 @@ for (const r of rows) {
     type: TYPE[r[C.type]] ?? 'อื่น ๆ',
     note: [bookingId ? 'รหัสในระบบจองห้อง (อาจไม่ตรงป้ายหน้าห้อง)' : '', label, r[C.st] === 'Maintenance' ? 'ปิดปรับปรุง (ตามระบบจองห้อง)' : '', mapNote].filter(Boolean).join(' · ') || null,
     verified: false,
-    src: 'vrooms', capacity: /^[01]\s*-\s*([01]|max)$/i.test(r[C.cap] ?? '') ? null : r[C.cap]?.replace(/\s*-\s*/, '–') || null, floorInferred: floor > 0,
+    src: 'vrooms', capacity: /^[01]\s*-\s*([01]|max)$/i.test(r[C.cap] ?? '') ? null : r[C.cap]?.replace(/^(\d+)\s*-\s*\1$/, '$1').replace(/\s*-\s*/, '–') || null, floorInferred: floor > 0,
   });
   rep.byB.set(bId, (rep.byB.get(bId) ?? 0) + 1);
 }

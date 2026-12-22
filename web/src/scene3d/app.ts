@@ -4,15 +4,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import plan from '../data/plan.json';
 import { CATS, ZONE_Y, ZONES, SERVICES } from '../data/services.ts';
 import { boxInModel, listModels, loadModel } from './models.ts';
+import { boxUV, facadeTexture, gableRoof, grassTexture, ribTexture, ribbons, crownGeometry, setAnisotropy, waterNormal } from './builder.ts';
 
 const { B, MAP } = plan;
 
-// เลขตามแผนผังใหม่ (scripts/lib/renumber.ts)
-const STYLE={modern:[2,3,6,7,8,12,13,14,15,26,27,28,29,31,33,34,37,40,41,43,44,45,46,47,48,49,50,51,52,55,56,110,58],arch:[5,11,42,105,57],shop:[4,21,22]};
-const styleOf=id=>STYLE.modern.includes(id)?'modern':STYLE.arch.includes(id)?'arch':STYLE.shop.includes(id)?'shop':'pitched';
 const NOTE={...(plan.NOTE||{}),1:'รูปทรงอ้างอิงภาพออกแบบอาคาร'};
-const DATA = B.map(([id,name,cat,floors,rects,kind])=>{
-  const b={id,name,cat,floors,rects,kind,style:styleOf(id),lat:null,lng:null};
+/** look = สีจริงจากรูปอาคาร (scripts/lib/aerial.ts) · อาคารที่ยังไม่มีรูปใช้ค่ากลาง */
+const DEFLOOK={wall:'#ece8de',accent:'#cfc8b8',glass:'#56646e',facade:'plain'};
+const DATA = B.map(([id,name,cat,floors,rects,kind,look])=>{
+  const b={id,name,cat,floors,rects,kind,look:look||DEFLOOK};
   b.code=id>100?'U'+(id-100):'B'+String(id).padStart(2,'0');
   b.note=NOTE[id]||(cat==='unknown'?'ไม่มีหมายเลขในแผนผัง — ต้องระบุหน้างาน':'');
   const ys=rects.map(r=>r[1]+r[3]/2); b.py=ys.length?ys.reduce((a,c)=>a+c,0)/ys.length:2000;
@@ -53,14 +53,16 @@ sun.shadow.bias=-0.0005; sun.shadow.normalBias=.03; sun.shadow.radius=2.5;
 scene.add(sun,sun.target);
 const SUN_OFF=new THREE.Vector3(-55,95,-30);
 
+setAnisotropy(Math.min(8,renderer.capabilities.getMaxAnisotropy()));
 const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.9,metalness:0,...o});
 const mat={grass:M(0x8bab63),grass2:M(0x6f9a50),lawn:M(0x9fb771),field:M(0x9db36f),forest:M(0x5f8f5e),road:M(0x7d8084,{roughness:.95}),asph:M(0x4a4e53,{roughness:.85}),
-  line:M(0xf2f2ee),curb:M(0xd2cec4),water:M(0x5f93ae,{roughness:.18,metalness:.15}),park:M(0x9a9d9f),
+  line:M(0xf2f2ee),curb:M(0xd2cec4),water:M(0x5b93a0,{roughness:.16,metalness:.2,normalMap:waterNormal(),normalScale:new THREE.Vector2(.35,.35)}),pool:M(0x35b6dc,{roughness:.1,emissive:0x0b5a78,emissiveIntensity:.35}),sand:M(0xd9bd8c),park:M(0x9a9d9f),
   court:M(0xa8573f),courtIn:M(0x3f8a62),track:M(0xb5583a),fieldG:M(0x56913f),
   white:M(0xf5f3ee),roofDark:M(0x50575f,{roughness:.75,flatShading:true}),teal:M(0x6fb0a3,{roughness:.6,flatShading:true}),
   wood:M(0x7b4a2b),woodDark:M(0x5a321c,{flatShading:true}),terracotta:M(0xb2603d,{flatShading:true}),gold:M(0xd8b257,{roughness:.35,metalness:.4}),
   trunk:M(0x6b5340),hedge:M(0x4f8a3c,{flatShading:true})};
 
+{ const t=grassTexture(); for(const [m,k] of [[mat.grass,26],[mat.field,70]]){ m.map=t.clone(); m.map.repeat.set(k,k*(m===mat.grass?3:1)); m.map.needsUpdate=true; } mat.water.normalMap.repeat.set(.16,.16); }
 /* ---- ground ---- */
 { const g=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),mat.field); g.rotation.x=-Math.PI/2; g.position.y=-0.02; g.receiveShadow=true; scene.add(g);
   const c=new THREE.Mesh(new THREE.PlaneGeometry((620-55)*S,(2105-215)*S),mat.grass); c.rotation.x=-Math.PI/2; c.position.set(X(337.5),0,Z(1160)); c.receiveShadow=true; scene.add(c); }
@@ -84,14 +86,12 @@ MAP.garden.forEach(p=>area(p,mat.grass2,0.01));
 MAP.water.forEach(p=>area(p,mat.water,0.03));
 MAP.parking.forEach(p=>{ area(p,mat.park,0.022); const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]); const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   const along=(x1-x0)>(y1-y0); if(along) for(let x=x0+5;x<x1-3;x+=8) slab(x,y0+3,0.8,y1-y0-6,mat.line,0.028,0.04); else for(let y=y0+5;y<y1-3;y+=8) slab(x0+3,y,x1-x0-6,0.8,mat.line,0.028,0.04); });
-MAP.roads.forEach(([w,pts])=>poly(pts,w,mat.road,0.035,0.05));
-MAP.courts.forEach(r=>{ slab(...r,mat.court,0.045,0.06); slab(r[0]+2,r[1]+2,r[2]-4,r[3]-4,mat.courtIn,0.05,0.06); });
-{ // plaza in front of อาคาร 100 ปี: path + oval roundabout
-  const [px,py,pw,ph]=MAP.plaza.path; slab(px,py,pw,ph,mat.curb,0.04,0.06);
-  const [rx,ry,rw,rh]=MAP.plaza.ring; const cx=X(rx+rw/2), cz=Z(ry+rh/2);
-  const ring=new THREE.Shape(); ring.absellipse(0,0,rw*S/2,rh*S/2,0,Math.PI*2); const hole=new THREE.Path(); hole.absellipse(0,0,rw*S/2-0.6,rh*S/2-0.6,0,Math.PI*2,true); ring.holes.push(hole);
-  const rg=new THREE.ShapeGeometry(ring,40); rg.rotateX(-Math.PI/2); const rm=new THREE.Mesh(rg,mat.road); rm.position.set(cx,0.04,cz); rm.receiveShadow=true; scene.add(rm);
-  const isl=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.12,40),mat.grass2); isl.scale.set(rw*S/2-0.6,1,rh*S/2-0.6); isl.position.set(cx,.06,cz); isl.receiveShadow=true; scene.add(isl); }
+{ // ถนน: ขอบทาง + ผิวถนน + ทางเดินแคบ + เส้นกลาง อย่างละ 1 mesh
+  const R=MAP.roads.map(([w,p,guess])=>({w,guess,p:p.map(([x,y])=>[X(x),Z(y)])})), put=(ls,y,m,dash)=>{ const o=new THREE.Mesh(ribbons(ls,y,dash),m); o.receiveShadow=true; scene.add(o); };
+  put(R.map(r=>[(r.w+2.4)*S,r.p]),.022,M(0xd3d0c6)); put(R.filter(r=>r.w>=6).map(r=>[r.w*S,r.p]),.034,M(0x6d7277)); put(R.filter(r=>r.w<6).map(r=>[r.w*S,r.p]),.03,M(0xc9b48f));
+  put(R.filter(r=>r.w>=9&&!r.guess).map(r=>[.07,r.p]),.042,mat.line,[.7,.7]); }
+MAP.courts.forEach(r=>{ const sand=r[1]>1850, futsal=r[2]>50; slab(...r,sand?mat.sand:futsal?M(0x77707a):mat.court,0.045,0.06); if(sand||futsal) return; slab(r[0]+2,r[1]+2,r[2]-4,r[3]-4,mat.courtIn,0.05,0.06); slab(r[0]+r[2]/2-.3,r[1]+2,.6,r[3]-4,mat.line,0.054,0.06); });
+slab(...MAP.plaza.path,mat.curb,0.04,0.06);
 { // stadium (track ring + field) and the grandstand drawn south of it
   const st=MAP.stadium; const sh=(L,W)=>{const s=new THREE.Shape(),r=W/2,h=L/2-r; s.absarc(h,0,r,-Math.PI/2,Math.PI/2,false); s.absarc(-h,0,r,Math.PI/2,Math.PI*1.5,false); return s;};
   const mk=(L,W,m,y)=>{const g=new THREE.ExtrudeGeometry(sh(L,W),{depth:.06,bevelEnabled:false,curveSegments:28}); g.rotateX(-Math.PI/2); const o=new THREE.Mesh(g,m); o.position.set(X(st.cx),y,Z(st.cy)); o.receiveShadow=true; scene.add(o);};
@@ -101,34 +101,11 @@ MAP.courts.forEach(r=>{ slab(...r,mat.court,0.045,0.06); slab(r[0]+2,r[1]+2,r[2]
   const s1=new THREE.Mesh(new THREE.BoxGeometry(gw*S,H,gh*S),mat.white); s1.position.set(X(gx+gw/2),H/2,Z(gy+gh/2)); s1.castShadow=s1.receiveShadow=true; scene.add(s1);
   const s2=new THREE.Mesh(new THREE.BoxGeometry(gw*S+.4,.16,gh*S+1),M(0x2f6b3a)); s2.position.set(X(gx+gw/2),H+.6,Z(gy+gh/2)-.4); s2.castShadow=true; scene.add(s2); } }
 
-/* ============ facade textures ============ */
-function facade(kind){
-  const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
-  if(kind==='cream'){
-    g.fillStyle='#ece5d5'; g.fillRect(0,0,128,128);
-    g.fillStyle='#f7f3ea'; g.fillRect(18,30,92,66);
-    const gr=g.createLinearGradient(0,34,0,92); gr.addColorStop(0,'#55697a'); gr.addColorStop(1,'#2c3843'); g.fillStyle=gr; g.fillRect(22,34,84,58);
-    g.fillStyle='#d8d0bf'; g.fillRect(62,34,4,58); g.fillRect(22,60,84,3);
-    g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(24,36,36,10);
-    g.fillStyle='#d5ccb9'; g.fillRect(0,112,128,16); g.fillStyle='rgba(0,0,0,.08)'; g.fillRect(0,96,128,4);
-  } else if(kind==='white'){
-    g.fillStyle='#f3f3f0'; g.fillRect(0,0,128,128);
-    const gr=g.createLinearGradient(0,20,0,100); gr.addColorStop(0,'#6b8295'); gr.addColorStop(1,'#33424f'); g.fillStyle=gr; g.fillRect(8,22,112,76);
-    g.fillStyle='#e4e4e0'; g.fillRect(62,22,4,76); g.fillStyle='rgba(255,255,255,.2)'; g.fillRect(10,24,50,12);
-    g.fillStyle='#fafaf8'; g.fillRect(0,82,128,5); g.fillRect(0,104,128,24); g.fillStyle='rgba(0,0,0,.1)'; g.fillRect(0,98,128,6);
-  } else if(kind==='amber'){ // gold-tinted curtain wall (อาคาร 80 ปี)
-    const gr=g.createLinearGradient(0,0,0,128); gr.addColorStop(0,'#f0cf7a'); gr.addColorStop(1,'#b8862e'); g.fillStyle=gr; g.fillRect(0,0,128,128);
-    g.fillStyle='rgba(255,255,255,.55)'; for(let x=0;x<128;x+=32) g.fillRect(x,0,3,128); g.fillRect(0,62,128,3);
-    g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(6,6,40,30);
-  } else { // house
-    g.fillStyle='#efe9df'; g.fillRect(0,0,128,128); g.fillStyle='#3d4b56'; g.fillRect(34,38,60,48); g.fillStyle='#efe9df'; g.fillRect(62,38,4,48);
-  }
-  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); return t;
-}
-const TEX={cream:facade('cream'),white:facade('white'),house:facade('house'),amber:facade('amber')};
-function boxUV(g,w,d,fl,bay=1.6){ const uv=g.attributes.uv; const faces=[d,d,0,0,w,w];
-  for(let f=0;f<6;f++){ if(!faces[f]) continue; const ru=Math.max(1,Math.round(faces[f]/bay));
-    for(let v=0;v<4;v++){const i=f*4+v; uv.setXY(i,uv.getX(i)*ru,uv.getY(i)*fl);} } uv.needsUpdate=true; }
+/* ============ facade: ลายผนังอยู่ใน builder.ts · ที่นี่เหลือกระจกทองของอาคาร 80 ปี ============ */
+const AMBER=(()=>{ const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,128); gr.addColorStop(0,'#f0cf7a'); gr.addColorStop(1,'#b8862e'); g.fillStyle=gr; g.fillRect(0,0,128,128);
+  g.fillStyle='rgba(255,255,255,.55)'; for(let x=0;x<128;x+=32) g.fillRect(x,0,3,128); g.fillRect(0,62,128,3);
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; return t; })();
 function hipRoof(w,d,h){
   const swap=d>w; if(swap)[w,d]=[d,w]; const a=w/2,b=d/2,r=Math.max(a-b,0);
   const P=(x,y,z)=>swap?[z,y,x]:[x,y,z];
@@ -154,10 +131,8 @@ function makeBuilding(b){
   const grp=new THREE.Group(); const mats=[];
   const own=m=>{const c=m.clone(); mats.push(c); return c;};
   const add=(mesh,cast=true)=>{mesh.castShadow=cast;mesh.receiveShadow=true;mesh.userData.b=b;grp.add(mesh);pickables.push(mesh);return mesh;};
-  const wallTex = b.style==='modern'?TEX.white : b.kind==='houses'?TEX.house : TEX.cream;
-  const wall=own(new THREE.MeshStandardMaterial({map:wallTex,roughness:.82}));
-  const flat=own(M(0xd6d6d2)); const white=own(mat.white);
-  let roofM = b.kind==='thai'?own(mat.woodDark) : (b.kind==='houses'||b.kind==='greenhouse')?own(mat.terracotta) : b.style==='arch'?own(M(b.id===5?0x8fc3cf:0x7f878f,{roughness:.6,metalness:.2})) : b.cat==='unknown'?own(M(0x9aa0a6)) : own(mat.roofDark);
+  const flat=own(M(0xd6d6d2)), white=own(mat.white), L=b.look;
+  const wall=own(new THREE.MeshStandardMaterial({map:facadeTexture(L),roughness:.78}));
   let maxH=0,minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
   const ext=(cx,cz,hw,hd)=>{minx=Math.min(minx,cx-hw);maxx=Math.max(maxx,cx+hw);minz=Math.min(minz,cz-hd);maxz=Math.max(maxz,cz+hd);};
 
@@ -174,7 +149,7 @@ function makeBuilding(b){
     const [x,y,w,h]=b.rects[0]; const cx=X(x+w/2), cz=Z(y+h/2), W=w*S, D=h*S;
     const g=new THREE.Group(); g.position.set(cx,0,cz); grp.add(g);
     const put=(mesh,px,py,pz,cast=true)=>{mesh.position.set(px,py,pz);mesh.castShadow=cast;mesh.receiveShadow=true;mesh.userData.b=b;g.add(mesh);pickables.push(mesh);return mesh;};
-    const dark=own(M(0x262b31,{roughness:.6})), amber=own(new THREE.MeshStandardMaterial({map:TEX.amber,roughness:.28,metalness:.35,emissive:0x5a3c08,emissiveIntensity:.35}));
+    const dark=own(M(0x262b31,{roughness:.6})), amber=own(new THREE.MeshStandardMaterial({map:AMBER,roughness:.28,metalness:.35,emissive:0x5a3c08,emissiveIntensity:.35}));
     const glassD=own(M(0x34414c,{roughness:.2,metalness:.4})), hedge=own(mat.hedge), gold=own(mat.gold);
     const L0=1.25, FL=1.55, TOP=3.75;           // under-croft height, main floor level, underside of roof
     // under-croft over the water + pilotis
@@ -200,64 +175,82 @@ function makeBuilding(b){
     // emblem + entrance panel on the north (front) face
     const em=put(new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.08,28),gold),0,TOP-.62,-(D/2-.1)); em.rotation.x=Math.PI/2;
     put(new THREE.Mesh(new THREE.BoxGeometry(.7,1.3,.08),white),0,FL+.65,-(D/2-.2));
-    // walkway across the pond in front, with flags (as on the render)
-    const wy=Z(356), wx0=X(290), wx1=X(515);
-    const deck=new THREE.Mesh(new THREE.BoxGeometry(wx1-wx0,.16,1.0),white); deck.position.set((wx0+wx1)/2,.95,wy); deck.castShadow=deck.receiveShadow=true; grp.add(deck);
-    const rail=new THREE.Mesh(new THREE.BoxGeometry(wx1-wx0,.2,.22),hedge); rail.position.set((wx0+wx1)/2,1.13,wy-.42); grp.add(rail);
-    for(let x=wx0+.6;x<wx1;x+=2.4){ const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.95,6),white); p.position.set(x,.48,wy); grp.add(p); }
-    const FLAGC=[0xc8102e,0x1d4fa3,0xf2f2f2,0xf3c316,0x1f8a4c,0xc8102e,0x1d4fa3];
-    let k=0; for(let x=wx0+.8;x<wx1-.4;x+=1.7){ if(Math.abs(x-cx)<W*.3) continue;
-      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.2,6),white); pole.position.set(x,2.05,wy-.45); pole.castShadow=true; grp.add(pole);
-      const fl=new THREE.Mesh(new THREE.PlaneGeometry(.55,.36),M(FLAGC[k++%FLAGC.length],{side:THREE.DoubleSide})); fl.position.set(x+.29,2.95,wy-.45); fl.castShadow=true; grp.add(fl); }
     maxH=TOP+.57; ext(cx,cz,W/2+1.7,D/2+.8);
-  } else if(b.kind==='thai'){
-    const [x,y,w,h]=b.rects[0]; const cx=X(x+w/2),cz=Z(y+h/2),W=w*S,D=h*S;
-    for(const sx of [-1,1]) for(const sz of [-1,1]) add(new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1,6),own(mat.wood))).position.set(cx+sx*(W/2-.3),.5,cz+sz*(D/2-.3));
-    add(new THREE.Mesh(new THREE.BoxGeometry(W,.15,D),own(mat.wood))).position.set(cx,1.05,cz);
-    add(new THREE.Mesh(new THREE.BoxGeometry(W*.8,1.1,D*.7),own(mat.wood))).position.set(cx,1.65,cz);
-    const r=add(new THREE.Mesh(hipRoof(W*.95,D*.85,2.3),roofM)); r.position.set(cx,2.15,cz);
-    maxH=4.5; ext(cx,cz,W/2,D/2);
+  } else if(b.kind==='thai'){ // เรือนเจ้าฟ้า: เรือนไทย 3 จั่วบนเสา อยู่กลางน้ำ มีท่าน้ำด้านหน้า
+    const [x,y,w,h]=b.rects[0]; const cx=X(x+w/2),cz=Z(y+h/2),W=w*S,D=h*S; const wood=own(M(L.wall)), roof=own(new THREE.MeshStandardMaterial({map:ribTexture(L.accent),roughness:.7,side:THREE.DoubleSide})), gold=own(mat.gold);
+    for(let i=0;i<5;i++) for(const sz of [-1,0,1]) add(new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.9,6),wood)).position.set(cx-W/2+.25+i*(W-.5)/4,.4,cz+sz*(D/2-.25));
+    add(new THREE.Mesh(new THREE.BoxGeometry(W+.3,.14,D+.3),wood)).position.set(cx,.86,cz);
+    [[-W*.33,.12,W*.3,D*.72,1.5],[0,-.1,W*.34,D*.82,1.95],[W*.33,.12,W*.3,D*.72,1.5]].forEach(([dx,dz,ww,dd,rh])=>{
+      add(new THREE.Mesh(new THREE.BoxGeometry(ww*.86,.85,dd*.8),wood)).position.set(cx+dx,1.35,cz+dz);
+      const g=gableRoof(ww+.12,dd+.2,rh); add(new THREE.Mesh(g,roof)).position.set(cx+dx,1.76,cz+dz);
+      for(const s of [-1,1]) add(new THREE.Mesh(new THREE.ConeGeometry(.05,.45,5),gold)).position.set(cx+dx,1.86+rh,cz+dz+s*(dd/2+.08)); });
+    add(new THREE.Mesh(new THREE.BoxGeometry(.55,.1,2.2),wood)).position.set(cx,.5,cz-D/2-1.1); add(new THREE.Mesh(new THREE.BoxGeometry(1.4,.1,1),wood)).position.set(cx,.5,cz-D/2-2.6);
+    maxH=4.2; ext(cx,cz,W/2,D/2);
+  } else if(b.kind==='pool'){ // สระว่ายน้ำ: หลังคาเมทัลชีทล้อมสระเปิดโล่ง
+    const [x,y,w,h]=b.rects[0], cx=X(x+w/2),cz=Z(y+h/2),W=w*S,D=h*S, H=.95; const roof=own(new THREE.MeshStandardMaterial({map:ribTexture(b.rects[0][6]),roughness:.55})), steel=own(M(L.accent));
+    const px=X(203),px1=X(224),pz=Z(390),pz1=Z(427); slab(x,y,w,h,mat.park,.05,.06);
+    const pool=add(new THREE.Mesh(new THREE.BoxGeometry(px1-px,.08,pz1-pz),mat.pool),false); pool.position.set((px+px1)/2,.08,(pz+pz1)/2);
+    const x0=cx-W/2,x1=cx+W/2,z0=cz-D/2,z1=cz+D/2;
+    for(const [a,c,d,e] of [[x0,z0,x1,pz-.1],[x0,pz1+.1,x1,z1],[x0,pz-.1,px-.1,pz1+.1],[px1+.1,pz-.1,x1,pz1+.1]]) add(new THREE.Mesh(new THREE.BoxGeometry(d-a,.14,e-c),roof)).position.set((a+d)/2,H,(c+e)/2);
+    for(let i=0;i<=5;i++) for(const zz of [z0+.1,z1-.1]) add(new THREE.Mesh(new THREE.BoxGeometry(.1,H,.1),steel)).position.set(x0+.1+i*(W-.2)/5,H/2,zz);
+    add(new THREE.Mesh(new THREE.BoxGeometry(.1,.55,D-.3),steel)).position.set(x1-.1,.32,cz); add(new THREE.Mesh(barrel(1.2,2.4,.45),own(M(0x9fd0dc,{transparent:true,opacity:.75,roughness:.2})))).position.set(x1+.25,H+.02,cz);
+    maxH=H+.5; ext(cx,cz,W/2,D/2);
+  } else if(b.kind==='octagon'){ // Valaya Hub: ผนังกระจกแปดเหลี่ยม หลังคาเหลี่ยมสีเข้ม
+    const [x,y,w,h]=b.rects[0], cx=X(x+w/2),cz=Z(y+h/2),R=w*S/2; const gl=own(M(L.glass,{roughness:.2,metalness:.35})), fr=own(M(L.accent)), rf=own(M('#8a6552',{flatShading:true}));
+    const body=add(new THREE.Mesh(new THREE.CylinderGeometry(R*.86,R*.86,.85,8),gl)); body.position.set(cx,.43,cz); body.rotation.y=Math.PI/8;
+    for(let i=0;i<8;i++){ const a=i*Math.PI/4+Math.PI/8; add(new THREE.Mesh(new THREE.BoxGeometry(.1,.9,.1),fr)).position.set(cx+Math.sin(a)*R*.87,.45,cz+Math.cos(a)*R*.87); }
+    const eave=add(new THREE.Mesh(new THREE.CylinderGeometry(R*1.08,R*1.02,.18,8),fr)); eave.position.set(cx,.95,cz); eave.rotation.y=Math.PI/8;
+    const cone=add(new THREE.Mesh(new THREE.ConeGeometry(R*1.02,.55,8),rf)); cone.position.set(cx,1.31,cz); cone.rotation.y=Math.PI/8;
+    maxH=1.6; ext(cx,cz,R,R);
+  } else if(b.kind==='stand'){ // อัฒจันทร์: ขั้นที่นั่ง + หลังคายื่น หันไปทางสนาม (เหนือ)
+    const [x,y,w,h]=b.rects[0], cx=X(x+w/2),cz=Z(y+h/2),W=w*S,D=h*S; const seat=own(M(0x4f7f9d)), roof=own(M(0x2f6b45,{roughness:.6}));
+    for(let i=0;i<5;i++) add(new THREE.Mesh(new THREE.BoxGeometry(W,.24*(i+1),D/5+.01),i%2?seat:white)).position.set(cx,.12*(i+1),cz-D/2+D*(i+.5)/5);
+    for(let i=0;i<=5;i++) add(new THREE.Mesh(new THREE.BoxGeometry(.12,2.3,.12),white)).position.set(cx-W/2+.1+i*(W-.2)/5,1.15,cz+D/2-.1);
+    const rf=add(new THREE.Mesh(new THREE.BoxGeometry(W+.5,.12,D+.9),roof)); rf.position.set(cx,2.35,cz-.35); rf.rotation.x=.12;
+    maxH=2.6; ext(cx,cz,W/2,D/2);
   } else {
-    for(const rc of b.rects){
-      const [x,y,w,h,fo,rot]=rc; const fl=fo||b.floors; const W=w*S,D=h*S; const H=Math.max(fl*FH,.5);
+    const roofMats=new Map(); // สีหลังคาเดียวกันใช้วัสดุเดียวกัน
+    const roofMat=(c,rib)=>{ const k=c+rib; if(!roofMats.has(k)) roofMats.set(k,own(rib?new THREE.MeshStandardMaterial({map:ribTexture(c),roughness:.6}):M(c,{roughness:.85}))); return roofMats.get(k); };
+    const groundTex=facadeTexture(L,true); let groundM=null;
+    b.rects.forEach((rc,ri)=>{
+      const [x,y,w,h,fo,rot,rc6,rt]=rc; const fl=fo||b.floors; const W=w*S,D=h*S; const H=Math.max(fl*FH,.5);
       const cx=X(x+w/2),cz=Z(y+h/2); const ry=rot?-rot*Math.PI/180:0;
       const sub=new THREE.Group(); sub.position.set(cx,0,cz); sub.rotation.y=ry; grp.add(sub);
       const put=(mesh,px,py,pz)=>{mesh.position.set(px,py,pz);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.b=b;sub.add(mesh);pickables.push(mesh);return mesh;};
-      if(b.kind==='greenhouse'){ // long low glasshouse rows
-        put(new THREE.Mesh(new THREE.BoxGeometry(W,.55,D),own(M(0xe9eef0,{roughness:.3,transparent:true,opacity:.85}))),0,.28,0);
-        put(new THREE.Mesh(barrel(W,D,.35),own(M(0xdfe9ec,{roughness:.2,transparent:true,opacity:.8}))),0,.55,0);
-        maxH=Math.max(maxH,.9); ext(cx,cz,Math.max(W,D)/2,Math.max(W,D)/2); continue; }
-      const g=new THREE.BoxGeometry(W,H,D); boxUV(g,W,D,fl, b.kind==='houses'?1.2:1.6);
-      put(new THREE.Mesh(g,[wall,wall,flat,flat,wall,wall]),0,H/2,0);
-      let top=H;
-      if(b.style==='pitched'||b.kind==='houses'||b.kind==='shrine'){
-        const rh=THREE.MathUtils.clamp(Math.min(W,D)*.42,.5,2.0);
-        put(new THREE.Mesh(hipRoof(W+.5,D+.5,b.kind==='shrine'?1.6:rh),b.kind==='shrine'?own(mat.gold):roofM),0,H,0); top=H+rh;
-        if(b.kind!=='houses'&&b.kind!=='shrine'&&Math.max(W,D)>4.2&&fl>=3){
-          const cw=Math.min(W,D)*.42, along=W>=D, off=(Math.max(W,D)/2)-cw*.6;
-          put(new THREE.Mesh(new THREE.BoxGeometry(along?cw:Math.min(W,D)*.55,H+FH*1.3,along?Math.min(W,D)*.55:cw),white), along?off:0,(H+FH*1.3)/2, along?0:off);
-        }
-        if(b.style==='pitched'&&b.kind!=='houses'&&b.kind!=='shrine'&&fl>=2&&b.cat!=='unknown'){
-          put(new THREE.Mesh(new THREE.BoxGeometry(Math.min(2.2,W*.5),.12,1.1),white),0,FH*1.05,D/2+.55);
-          put(new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,FH,6),white),-Math.min(1,W*.22),FH/2,D/2+1);
-          put(new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,FH,6),white), Math.min(1,W*.22),FH/2,D/2+1);
-        }
-      } else if(b.style==='arch'){
-        const rh=Math.min(W,D)*.32; put(new THREE.Mesh(barrel(W+.3,D+.3,rh),roofM),0,H,0); top=H+rh;
+      const hw=(rot?Math.max(W,D):W)/2, hd=(rot?Math.max(W,D):D)/2;
+      if(b.kind==='greenhouse'){ // โรงเรือนพลาสติกโค้ง
+        put(new THREE.Mesh(new THREE.BoxGeometry(W,.35,D),own(M(0xe9eef0,{roughness:.3,transparent:true,opacity:.85}))),0,.18,0);
+        put(new THREE.Mesh(barrel(W,D,.4),own(M(0xdfe9ec,{roughness:.2,transparent:true,opacity:.8}))),0,.35,0);
+        maxH=Math.max(maxH,.8); ext(cx,cz,hw,hd); return; }
+      if(b.kind==='houses'){ // บ้านพัก: หลังคากระเบื้องเทา บางหลังสีน้ำเงิน (ตามภาพถ่าย)
+        const g=new THREE.BoxGeometry(W,.75,D); boxUV(g,W,D,1); put(new THREE.Mesh(g,[wall,wall,flat,flat,wall,wall]),0,.38,0);
+        const c=ri%11===3?'#4a7ac0':ri%3?'#7a746f':'#8b837c'; put(new THREE.Mesh(hipRoof(W+.3,D+.3,.5),roofMat(c,false)),0,.75,0); maxH=1.3; ext(cx,cz,hw,hd); return; }
+      if(b.kind==='shrine'){ const g=new THREE.BoxGeometry(W*.7,.9,D*.7); put(new THREE.Mesh(g,white),0,.45,0); put(new THREE.Mesh(gableRoof(W,D,1),own(M(0xb5382c,{flatShading:true}))),0,.9,0); put(new THREE.Mesh(new THREE.ConeGeometry(.09,.7,6),own(mat.gold)),0,2.1,0); maxH=2.4; ext(cx,cz,hw,hd); return; }
+      const open1=fl>=3&&['dorm','curve','strip','pillar','frame','louver'].includes(L.facade)||L.facade==='arcade';
+      const y0=open1?FH:0, upFl=open1?fl-1:fl;
+      if(open1){ groundM??=own(new THREE.MeshStandardMaterial({map:groundTex,roughness:.7})); const g=new THREE.BoxGeometry(W-.14,FH,D-.14); boxUV(g,W,D,1); put(new THREE.Mesh(g,[groundM,groundM,flat,flat,groundM,groundM]),0,FH/2,0); }
+      const g=new THREE.BoxGeometry(W,H-y0,D); boxUV(g,W,D,upFl); put(new THREE.Mesh(g,[wall,wall,flat,flat,wall,wall]),0,y0+(H-y0)/2,0);
+      const type=rt||'hip', color=rc6||'#7d7a76'; let top=H;
+      if(type==='flat'){
+        put(new THREE.Mesh(new THREE.BoxGeometry(W+.1,.1,D+.1),roofMat(color,false)),0,H+.03,0);
+        for(const s of [-1,1]){ put(new THREE.Mesh(new THREE.BoxGeometry(W+.16,.24,.09),white),0,H+.1,s*(D/2+.035)); put(new THREE.Mesh(new THREE.BoxGeometry(.09,.24,D+.16),white),s*(W/2+.035),H+.1,0); }
+        if(W*D>6&&fl>=2){ const m=Math.min(W,D); put(new THREE.Mesh(new THREE.BoxGeometry(m*.42,.55,m*.42),flat),W*.18,H+.33,-D*.2); put(new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.34,10),own(M(0xb9c2c8,{metalness:.5,roughness:.35}))),-W*.22,H+.25,D*.22); put(new THREE.Mesh(new THREE.BoxGeometry(.4,.2,.28),flat),-W*.2,H+.18,-D*.05); }
+        top=H+.3;
       } else {
-        put(new THREE.Mesh(new THREE.BoxGeometry(W+.12,.2,D+.12),white),0,H+.1,0);
-        if(W*D>8) put(new THREE.Mesh(new THREE.BoxGeometry(Math.min(W,D)*.35,.6,Math.min(W,D)*.45),flat),W*.15,H+.4,-D*.15);
-        if(b.style==='shop'){ put(new THREE.Mesh(new THREE.BoxGeometry(W+.08,.28,D+.08),own(M(b.id===22?0x19a3df:0x2b9a52))),0,H-.25,0); }
-        top=H+.2;
+        const m=Math.min(W,D), rh=type==='barrel'?m*.24:Math.min(m*(type==='shed'?.09:type==='hip'?.34:.26),type==='shed'?.35:1.1), o=.28;
+        const geo=type==='barrel'?barrel(W+o,D+o,rh):type==='hip'?hipRoof(W+o,D+o,rh):gableRoof(W+o,D+o,rh);
+        put(new THREE.Mesh(geo,roofMat(color,type!=='hip')),0,H,0); top=H+rh;
+        if(type!=='shed') put(new THREE.Mesh(new THREE.BoxGeometry(W+.12,.07,D+.12),white),0,H-.01,0);
       }
-      maxH=Math.max(maxH,top);
-      const hw=(rot?Math.max(W,D):W)/2, hd=(rot?Math.max(W,D):D)/2; ext(cx,cz,hw,hd);
-    }
+      // กันสาดหน้าทางเข้า ด้านยาวฝั่งถนน
+      if(fl>=2&&W*D>7&&ri===0&&type!=='shed'){ const along=W>=D, cw=Math.min(1.7,Math.max(W,D)*.3); const sx=along?0:(cx<X(300)?1:-1)*(W/2+.38), sz=along?D/2+.38:0; put(new THREE.Mesh(new THREE.BoxGeometry(along?cw:.8,.1,along?.8:cw),own(M(L.accent))),sx,FH*1.02,sz); }
+      maxH=Math.max(maxH,top); ext(cx,cz,hw,hd);
+    });
   }
   b.center=new THREE.Vector3((minx+maxx)/2,maxH/2,(minz+maxz)/2);
   b.size=Math.max(maxx-minx,maxz-minz,maxH*1.3);
   b.top=new THREE.Vector3(b.center.x,maxH+.5,b.center.z);
-  if(b.kind==='houses'){ b.center.set(X(420),.6,Z(2035)); b.size=34; b.top.set(X(420),2.2,Z(1990)); }
+  if(b.kind==='houses'){ b.center.set(X(430),.6,Z(1990)); b.size=34; b.top.set(X(430),2.2,Z(1980)); }
   if(b.kind==='greenhouse'){ b.size=Math.max(b.size,14); }
   b.mats=mats; b.grp=grp; scene.add(grp); byId.set(b.id,b);
 }
@@ -270,15 +263,39 @@ DATA.forEach(makeBuilding);
   for(let i=0;i<420;i++){ const side=rnd(0,1)<.5; pts.push([side?rnd(-900,40):rnd(640,1600),rnd(230,2700),rnd(.9,1.8)]); }
   for(let i=0;i<140;i++) pts.push([rnd(-900,1600),rnd(2120,2800),rnd(.9,1.8)]);
   for(let i=0;i<160;i++) pts.push([rnd(-900,1600),rnd(-700,125),rnd(.9,1.8)]);
-  const crownG=new THREE.IcosahedronGeometry(.75,0), trunkG=new THREE.CylinderGeometry(.08,.11,.7,5);
-  const crown=new THREE.InstancedMesh(crownG,M(0xffffff,{flatShading:true,roughness:.95}),pts.length), trunk=new THREE.InstancedMesh(trunkG,mat.trunk,pts.length);
-  const d=new THREE.Object3D(), col=new THREE.Color(), pal=[0x3f6b45,0x4f7d48,0x5c8a4c,0x36603f,0x6a9150];
+  const crownG=crownGeometry(isMobile), trunkG=new THREE.CylinderGeometry(.08,.11,.7,5);
+  const crown=new THREE.InstancedMesh(crownG,M(0xffffff,{vertexColors:true,roughness:1}),pts.length), trunk=new THREE.InstancedMesh(trunkG,mat.trunk,pts.length);
+  const d=new THREE.Object3D(), col=new THREE.Color(), pal=[0x5c9a4e,0x6fae55,0x86bd5f,0x4f8c4c,0x9cc767,0x66a35a];
   pts.forEach(([x,y,s],i)=>{
     d.position.set(X(x),.35*s,Z(y)); d.scale.setScalar(s); d.rotation.set(0,rnd(0,6),0); d.updateMatrix(); trunk.setMatrixAt(i,d.matrix);
-    d.position.y=.95*s; d.scale.set(s,s*rnd(.95,1.3),s); d.rotation.set(rnd(0,3),rnd(0,3),0); d.updateMatrix(); crown.setMatrixAt(i,d.matrix);
+    d.position.y=.95*s; d.scale.set(s*.86,s*rnd(.82,1.05),s*.86); d.rotation.set(0,rnd(0,6),0); d.updateMatrix(); crown.setMatrixAt(i,d.matrix);
     crown.setColorAt(i,col.setHex(pal[i%pal.length]));
   });
   crown.castShadow=trunk.castShadow=true; scene.add(crown,trunk); TREES.push(crown,trunk);
+}
+
+/* ============ ของตกแต่งที่เห็นในภาพถ่ายทางอากาศ (ไม่ใช่อาคาร) ============ */
+{
+  const D=MAP.deco, put=(m,x,y,z)=>{ m.position.set(x,y,z); m.castShadow=m.receiveShadow=true; scene.add(m); return m; };
+  { // ทางเดินโค้งหน้าหอประชุม 80 ปี (คอนกรีตบนเสา เห็นชัดในภาพถ่าย)
+    const P=[[271,318],[300,313],[340,306],[365,303],[395,301],[425,303],[455,304],[485,301],[516,297]].map(([x,y])=>[X(x),Z(y)]); const deck=new THREE.Mesh(ribbons([[1.15,P]],.98),M(0xe6e2d8)); deck.receiveShadow=true; scene.add(deck);
+    for(let i=1;i<P.length;i++){ const [a,b]=[P[i-1],P[i]], L=Math.hypot(b[0]-a[0],b[1]-a[1]), m=put(new THREE.Mesh(new THREE.BoxGeometry(L+.06,.2,1.12),mat.white),(a[0]+b[0])/2,.87,(a[1]+b[1])/2); m.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]); }
+    for(const [x,z] of P) put(new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.8,8),mat.white),x,.4,z); }
+  const spray=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.55,roughness:.3,depthWrite:false});
+  for(const [x,y] of D.fountains){ put(new THREE.Mesh(new THREE.ConeGeometry(.42,1.3,10,1,true),spray),X(x),.7,Z(y)); put(new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.05,18),spray),X(x),.06,Z(y)); }
+  for(const [x,y,a,b] of D.island){ const i=put(new THREE.Mesh(new THREE.CylinderGeometry(1,1.05,.2,26),mat.grass2),X(x),.08,Z(y)); i.scale.set(a*S,1,b*S); put(new THREE.Mesh(new THREE.BoxGeometry(3,.5,.35),mat.white),X(x),.42,Z(y-4)); }
+  { const [x,y]=D.waterTower, blue=M(0x3f56b8,{roughness:.5}); put(new THREE.Mesh(new THREE.CylinderGeometry(.95,.7,.8,20),blue),X(x),4.1,Z(y)); put(new THREE.Mesh(new THREE.ConeGeometry(.98,.3,20),blue),X(x),4.65,Z(y));
+    for(let i=0;i<6;i++){ const a=i*Math.PI/3; put(new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,3.8,6),i%2?M(0xd9973b):M(0x6f86b5)),X(x)+Math.cos(a)*.6,1.9,Z(y)+Math.sin(a)*.6); } } // หอถังน้ำคณะมนุษย์ฯ
+  for(const [x,y,r0] of D.pavilions){ const rr=r0*S; put(new THREE.Mesh(new THREE.ConeGeometry(rr*1.1,.9,8),M(0xa24a3f,{flatShading:true})),X(x),1.45,Z(y)); for(let i=0;i<8;i++){ const a=i*Math.PI/4; put(new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1,5),mat.white),X(x)+Math.cos(a)*rr*.85,.5,Z(y)+Math.sin(a)*rr*.85); } }
+  for(const [x,y,w,h,c] of D.sheds){ put(new THREE.Mesh(new THREE.BoxGeometry(w*S*.92,.6,h*S*.92),mat.curb),X(x+w/2),.3,Z(y+h/2)); put(new THREE.Mesh(gableRoof(w*S,h*S,.3),new THREE.MeshStandardMaterial({map:ribTexture(c),roughness:.6})),X(x+w/2),.6,Z(y+h/2)); }
+  // รถในลานจอด: instanced 2 ชิ้น (ตัวรถ + หลังคา)
+  let seed=23; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647; const cars=[];
+  MAP.parking.forEach(p=>{ const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]); const x0=Math.min(...xs)+6,x1=Math.max(...xs)-6,y0=Math.min(...ys)+6,y1=Math.max(...ys)-6; const row=Math.max(11,(y1-y0)/Math.max(1,Math.round((y1-y0)/14)));
+    for(let y=y0;y<=y1;y+=row) for(let x=x0;x<=x1;x+=5) if(rnd()<(isMobile?.28:.55)) cars.push([x,y,rnd()]); });
+  const body=new THREE.InstancedMesh(new THREE.BoxGeometry(.27,.13,.62),M(0xffffff,{roughness:.35,metalness:.25}),cars.length), cab=new THREE.InstancedMesh(new THREE.BoxGeometry(.23,.11,.34),M(0x2b333b,{roughness:.25,metalness:.3}),cars.length);
+  const d=new THREE.Object3D(), col=new THREE.Color(), pal=[0xf3f3f3,0xe9e9ea,0x3b3f45,0x9aa3ab,0xb8322c,0x2f5f9e,0xf3f3f3];
+  cars.forEach(([x,y,k],i)=>{ d.position.set(X(x),.13,Z(y)); d.rotation.y=(k-.5)*.12; d.updateMatrix(); body.setMatrixAt(i,d.matrix); body.setColorAt(i,col.setHex(pal[Math.floor(k*pal.length)])); d.position.y=.24; d.updateMatrix(); cab.setMatrixAt(i,d.matrix); });
+  body.castShadow=true; scene.add(body,cab);
 }
 
 /* ============ zone boundaries (ชั้นข้อมูล "โซน"): เส้นประบนพื้นที่แนวแบ่ง หน้ามอ / กลางมอ / หลังมอ ============ */
@@ -302,7 +319,7 @@ const PIN_IC='<svg viewBox="0 0 24 24"><path d="M12 11v6"/><path d="M12 7h.01"/>
 const svcPins=DATA.filter(b=>SERVICES[b.id]).map(b=>{ const el=document.createElement('div'); el.className='svcpin'; el.innerHTML=PIN_IC; el.title='มีข้อมูลบริการ: '+b.name;
   el.addEventListener('click',e=>{e.stopPropagation();hooks.pick(b.code);}); el.addEventListener('pointerenter',()=>hover(b)); el.addEventListener('pointerleave',()=>hover(null));
   tagsEl.appendChild(el); return {b,el,p:new THREE.Vector3()}; });
-const staticLabels=[['ถนนพหลโยธิน',560,176,.4],['คลอง',318,1452,.3],['สนามกีฬากลาง',406,1787,2.2],['ทางเข้า',409,232,.3],['ทางออก',374,232,.3]].map(([txt,x,y,h])=>{
+const staticLabels=[['ถนนพหลโยธิน',560,176,.4],['คลอง',318,1452,.3],['ทางเข้า',415,232,.3],['ทางออก',374,232,.3]].map(([txt,x,y,h])=>{
   const el=document.createElement('div');el.className='slabel';el.textContent=txt;tagsEl.appendChild(el);return {el,p:new THREE.Vector3(X(x),h,Z(y))};});
 
 /* ============ camera: drone path ============ */
@@ -388,8 +405,8 @@ function select(id,floor=null){
   document.body.classList.add('focus'); viewOffsetTarget=1;
   // sync tour position so "back" returns near this building
   sCur=sTarget=THREE.MathUtils.clamp(b.py-LOOK+40,S_MIN,S_MAX);
-  const from=camera.position.clone(); const dir=from.sub(b.center); dir.y=0; if(dir.lengthSq()<.01) dir.set(0,0,-1); dir.normalize();
-  const dist=THREE.MathUtils.clamp(b.size*1.7+12,16,62)*(isMobile?1.25:1), el=.55;
+  const from=camera.position.clone(); const dir=from.sub(b.center); dir.y=0; if(dir.lengthSq()<.01) dir.set(0,0,-1); if(b.kind==='hall80') dir.set(.3,0,-1); dir.normalize(); // หอประชุม 80 ปี ดูจากด้านหน้า (เหนือ) ไม่ให้ B02 บัง
+  const dist=THREE.MathUtils.clamp(b.size*1.7+12,16,62)*(isMobile?1.25:1), el=b.kind==='hall80'?.34:.55;
   const pos=b.center.clone().add(new THREE.Vector3(dir.x*Math.cos(el),Math.sin(el),dir.z*Math.cos(el)).multiplyScalar(dist));
   controls.enabled=false;
   tweenTo(pos,b.center,1150,()=>{ mode='focus'; controls.target.copy(b.center); controls.enabled=true; });
@@ -497,6 +514,7 @@ function frame(now){
   if(Math.abs(viewOffset)>.002){ const w=innerWidth,h=innerHeight, i=hooks.insets(); // วางอาคารกลางช่องที่ไม่ถูกแถบค้นหา/panel บัง
     camera.setViewOffset(w,h,viewOffset*i.right/2,viewOffset*(h/2-(i.top+(h-i.top-i.bottom)/2)),w,h);} else camera.clearViewOffset();
   checkModels(now);
+  { const o=mat.water.normalMap.offset; o.x=now*.000012; o.y=now*.000008; } // น้ำกระเพื่อมช้า ๆ
   renderer.render(scene,camera);
   // zone + progress UI
   const z=zoneAt(lookPy()); setZoneUI(z); $('zprog').style.width=((sCur-S_MIN)/(S_MAX-S_MIN)*100).toFixed(1)+'%';

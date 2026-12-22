@@ -1,6 +1,7 @@
 /** Panel อาคาร (ใช้ร่วมกันทั้งหน้า 2D และฉาก 3D) — หน้าตาเดิมจาก v0.5 */
 import { BLDGS, roomSources, VROOMS_DATE, type Bld, type RoomHit } from './catalog.ts';
 import { CATS, SRC, STLABEL, ZONES, type ServiceUnit, type Task } from './data/services.ts';
+import { heroSvg } from './hero.ts';
 import type { FloorService, Room } from './types.ts';
 
 export interface PanelOpt {
@@ -30,6 +31,9 @@ export function initPanel(handlers: Handlers) {
   $('pClose').onclick = () => h.onClose();
   $('pPrev').onclick = () => { if (current) h.onSelect(step(-1)); };
   $('pNext').onclick = () => { if (current) h.onSelect(step(1)); };
+  $('pNav').onclick = () => {
+    if (current) open(`https://www.google.com/maps/dir/?api=1&destination=${current.gps.map((v) => v.toFixed(6)).join(',')}`, '_blank', 'noopener');
+  };
   $('pCopy').onclick = async () => {
     if (!current) return;
     const url = linkFor(current);
@@ -99,6 +103,7 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
 
   const photo = b.sheet?.photo;
   $('pPhoto').classList.toggle('gallery', b.photos.length > 0);
+  $('pPhoto').classList.toggle('drawn', !b.photos.length && !photo);
   $('pPhoto').innerHTML = b.photos.length
     ? b.photos.map((p) => {
       const u = esc(encodeURI(import.meta.env.BASE_URL + p.src));
@@ -106,14 +111,12 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
     }).join('')
     : photo
     ? `<img src="${esc(import.meta.env.BASE_URL + photo)}" alt="${esc(b.name)}" loading="lazy" decoding="async">`
-    : `<div>ยังไม่มีรูป — ทีมสำรวจ${z.short}<br><code>${b.code}_ภายนอก_1.jpg</code></div>`;
+    : `${heroSvg(b)}<span class="pcap">ภาพวาดจากขนาดและ${b.look ? 'สีจริง' : 'ตำแหน่งจริง'} · ไม่ใช่ภาพถ่าย</span>`;
 
   renderGrid(b);
   const hl = opt.floor ?? r?.floor ?? t?.f ?? null;
   renderRooms(b, hl);
   renderSvc(b, t ? t.f : hl, t?.k);
-  $('pLink').innerHTML = `ลิงก์ตรงสำหรับ QR หน้าอาคาร: <b class="mono">?b=${b.code}</b>` +
-    (r ? ` · ห้องนี้: <b class="mono">?r=${esc(r.roomNumber)}</b>` : '') + `<br><span class="mono small">${esc(linkFor(b))}</span>`;
 
   const pb = $('panel').querySelector('.p-body') as HTMLElement;
   pb.scrollTop = 0;
@@ -128,16 +131,15 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
 function renderGrid(b: Bld) {
   const s = b.sheet;
   const yn = (v: boolean | null | undefined) => (v === true ? 'มี' : v === false ? 'ไม่มี' : null);
-  const cell = (label: string, val: string | null, sub = '') =>
-    `<div class="cell"><small>${label}</small><b>${val ? esc(val) + sub : PENDING}</b></div>`;
   const fl = b.kind === 'monument' ? '—' : b.kind === 'houses' ? '1–2' : String(b.floors);
-  $('pGrid').innerHTML =
-    cell('จำนวนชั้น', fl, s?.verified ? '' : ' <em>(ประมาณ)</em>') +
-    cell('เวลาเปิด–ปิด', s?.hours ?? null) +
-    cell('ลิฟต์', yn(s?.lift)) +
-    cell('ทางลาด', yn(s?.ramp)) +
-    cell('ห้องน้ำผู้พิการ', s?.accessibleWc ? 'ชั้น ' + s.accessibleWc : null) +
-    cell('พิกัดทางเข้า', null);
+  // แสดงเฉพาะช่องที่มีข้อมูล ที่เหลือสรุปบรรทัดเดียว
+  const all: [string, string | null, string?][] = [
+    ['จำนวนชั้น', fl, s?.verified ? '' : ' <em>(นับจากภาพ)</em>'], ['ห้องที่มีข้อมูล', b.rooms.length ? `${b.rooms.length} ห้อง` : null],
+    ['เวลาเปิด–ปิด', s?.hours ?? null], ['ลิฟต์', yn(s?.lift)], ['ทางลาด', yn(s?.ramp)], ['ห้องน้ำผู้พิการ', s?.accessibleWc ? 'ชั้น ' + s.accessibleWc : null],
+  ];
+  const known = all.filter((c) => c[1]), miss = all.slice(2).filter((c) => !c[1]).map((c) => c[0]);
+  $('pGrid').innerHTML = known.map(([label, val, sub]) => `<div class="cell"><small>${label}</small><b>${esc(val)}${sub ?? ''}</b></div>`).join('') +
+    (miss.length ? `<div class="miss">รอสำรวจ: ${miss.join(' · ')}</div>` : '');
 }
 
 /** ย่อเลขห้องที่ต่อกันเป็นช่วง เช่น 15-401, 15-402, 15-403 → 15-401–15-403 */
@@ -158,7 +160,7 @@ function ranges(rs: Room[]): string {
 function renderRooms(b: Bld, floor: number | null) {
   const el = $('pRooms');
   if (!b.rooms.length) {
-    el.innerHTML = '<div class="todo">ยังไม่มีข้อมูลห้องที่ตรวจแล้ว — ทีมสำรวจกรอกในแท็บ <b>ห้อง</b> ของ Sheet</div>';
+    el.innerHTML = '<div class="todo">ยังไม่มีข้อมูลเลขห้องของอาคารนี้</div>';
     return;
   }
   const byF = new Map<number, Room[]>();
@@ -231,7 +233,7 @@ function renderSvc(b: Bld, openF: number | null | undefined, hlKey?: string) {
         `<span class="nm">${names.map(esc).join(' · ')}</span><span class="ch">›</span></button>` +
         `<div class="sfb">${sheet.map(sheetCard).join('')}${web.map((u) => webCard(u, u.k === hlKey)).join('')}</div></div>`;
     }).join('') +
-    `</div>${W ? '<div class="todo" style="margin-top:8px">ข้อมูลที่ติดป้าย "รอตรวจสอบ" มาจากเว็บไซต์มหาวิทยาลัยหรือทีมสำรวจ ยังต้องยืนยันในแท็บ <b>บริการรายชั้น</b></div>' : ''}</div>`;
+    `</div>${W ? '<div class="todo" style="margin-top:8px">ข้อมูลที่ติดป้าย "รอตรวจสอบ" มาจากเว็บไซต์มหาวิทยาลัย ควรโทรยืนยันก่อนเดินทาง</div>' : ''}</div>`;
   $('pSvc').querySelectorAll<HTMLElement>('.sf').forEach((row) => ((row.querySelector('.sfh') as HTMLElement).onclick = () => {
     const f = Number(row.dataset.f), was = row.classList.contains('open');
     $('pSvc').querySelectorAll('.sf').forEach((x) => x.classList.remove('open'));

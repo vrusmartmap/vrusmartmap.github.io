@@ -1,9 +1,9 @@
 import './scene3d/style.css';
 import './app.css';
 import { BLDGS, byCode, byNum, findBuilding, findRoomExact, findRooms, type Bld } from './catalog.ts';
-import { CATS, ZONES, type ZoneNum } from './data/services.ts';
+import { CATS, ZONES, type CatKey, type ZoneNum } from './data/services.ts';
 import { closePanel, esc, initPanel, openPanel, panelBuilding, toast, type PanelOpt } from './panel.ts';
-import { flyTo, goZone, initMap, onViewChange, setLayer, setSelected, zoneAtView, type LayerName } from './map2d.ts';
+import { flyTo, goZone, initMap, onViewChange, setCategory, setLayer, setSelected, zoneAtView, type LayerName } from './map2d.ts';
 import { popularTasks, search, type Hit } from './search.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -228,6 +228,21 @@ $('listBody').innerHTML = ([1, 2, 3] as ZoneNum[]).map((z) =>
   `<div class="zone-h">ZONE 0${z} · ${ZONES[z].name}</div>` +
   BLDGS.filter((b) => b.zone === z).map((b) => `<div class="li" data-n="${b.num}"><span class="n">${b.code}</span><span class="d" style="background:${CATS[b.cat].c}"></span>${esc(b.name)}</div>`).join('')).join('');
 $('listBody').querySelectorAll<HTMLElement>('.li').forEach((el) => (el.onclick = () => select(byNum.get(Number(el.dataset.n))!)));
+
+// ---------- แถบหน้าแรก: เรื่องที่ทำบ่อย + กรองตามหมวด ----------
+{
+  const tasks = popularTasks();
+  $('hTasks').innerHTML = tasks.map((h, i) => `<button data-i="${i}">${esc(h.type === 'task' ? h.t.l : '')}</button>`).join('');
+  $('hTasks').querySelectorAll<HTMLElement>('button').forEach((b) => (b.onclick = () => pick(tasks[Number(b.dataset.i)])));
+  const used = (Object.keys(CATS) as CatKey[]).filter((c) => BLDGS.some((b) => b.cat === c));
+  $('hCats').innerHTML = used.map((c) => `<button data-c="${c}" aria-pressed="false" style="--c:${CATS[c].c}"><i></i>${esc(CATS[c].name)}</button>`).join('');
+  $('hCats').querySelectorAll<HTMLElement>('button').forEach((b) => (b.onclick = () => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    $('hCats').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+    b.setAttribute('aria-pressed', String(on));
+    setCategory(on ? (b.dataset.c as CatKey) : null);
+  }));
+}
 
 openFromUrl();
 
