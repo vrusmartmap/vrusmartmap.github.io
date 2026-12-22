@@ -536,7 +536,7 @@ $('mini').addEventListener('click',e=>{ const r=mcv.getBoundingClientRect(); con
   mode==='tour'?go():backToTourThen(go); });
 
 /* ============ โมเดล .glb (ข้อตกลงโมเดล): โหลดตามระยะกล้อง ไกลไม่โหลด ============ */
-const MODEL_D=95; let modelCodes=[], lastModelCheck=0;
+const MODEL_D=isMobile?95:190; let modelCodes=[], lastModelCheck=0;
 listModels().then(l=>{ modelCodes=l.filter(c=>DATA.some(d=>d.code===c)); });
 function footprintOf(b){
   if(b.rects.length===1){ const [x,y,w,h,,rot]=b.rects[0]; return {cx:X(x+w/2),cz:Z(y+h/2),w:w*S,d:h*S,rotY:rot?-rot*Math.PI/180:0}; }
@@ -569,7 +569,7 @@ addEventListener('resize',resize); resize();
 const tagBoxes=[], UP=new THREE.Vector3(0,1,0), _lp=new THREE.Vector3(), _lq=new THREE.Quaternion(), needle=$('c3n'); let _lh=null, lastDraw=0;
 // ป้ายที่เลือก/ชี้ วางก่อน แล้วตามด้วยอาคารที่ใกล้กล้อง
 const TAG_ORDER=()=>[...DATA].sort((a,c)=>rank(c)-rank(a));
-const rank=b=>(selected===b?2e6:0)+(hovered===b?1e6:0)-camera.position.distanceToSquared(b.top);
+const rank=b=>(selected===b||routeKeep.has(b.id)?2e6:0)+(hovered===b?1e6:0)-camera.position.distanceToSquared(b.top);
 const v3=new THREE.Vector3(); let last=performance.now(); let T0=performance.now()+300;
 function frame(now){
   requestAnimationFrame(frame); const dt=Math.min(.05,(now-last)/1000); last=now;
@@ -617,7 +617,7 @@ function frame(now){
   tagBoxes.length=0; const LABEL_D=mode==='tour'?46:Math.max(46,camera.position.distanceTo(camera.userData.look)*1.35);
   for(const b of TAG_ORDER()){ const t=tagEls.get(b.id); v3.copy(b.top).project(camera);
     const dist=camera.position.distanceTo(b.top); const isSel=selected&&selected.id===b.id;
-    const isHov=hovered&&hovered.id===b.id;
+    const isHov=(hovered&&hovered.id===b.id)||routeKeep.has(b.id);
     // ชั้นข้อมูล "ป้ายชื่อ": แสดงเลขอาคารใกล้กล้อง ซ่อนป้ายที่ทับกัน (ป้ายที่เลือก/ชี้อยู่แสดงชื่อเต็มเสมอ)
     const lbl=layers.labels&&layers.buildings&&dist<LABEL_D;
     b.pin=null; if(!(isSel||isHov||lbl)||v3.z>1){t.classList.add('hide');continue;}
@@ -640,6 +640,31 @@ camUI(); applyNight();
 if(view==='free'){ const [p,t]=freePose(ZC[1]); camera.position.set(p.x,p.y+46,p.z-52); camera.userData.look=t.clone(); camera.lookAt(t); controls.target.copy(t); T0=-1e9; flyFree(p,t,2200); }
 requestAnimationFrame(frame);
 setTimeout(()=>{ $('loader').classList.add('done'); ready=true; if(pending){ const p=pending; pending=null; setTimeout(()=>focus(p.code,p.floor),900); } },300);
+
+/* ============ เส้นทางเดิน + ตำแหน่งปัจจุบัน ============ */
+let rtGrp=null, meMark=null; const routeKeep=new Set();
+const rtMat=(c,o,ghost)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthTest:!ghost,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false});
+/** แถบแบนตามแนวเส้น p (pt) กว้าง w (หน่วยฉาก) */
+function ribbon(p,w,y,m,order){ const v=[],ix=[]; p.forEach((q,i)=>{ const a=p[Math.max(0,i-1)], b=p[Math.min(p.length-1,i+1)]; let dx=b[0]-a[0], dz=b[1]-a[1]; const l=Math.hypot(dx,dz)||1; dx/=l; dz/=l;
+    const u=i?[q[0]-p[i-1][0],q[1]-p[i-1][1]]:[dx,dz], ul=Math.hypot(u[0],u[1])||1, c=Math.max(.5,Math.abs((u[0]*dx+u[1]*dz)/ul)), k=w/2/c; v.push(X(q[0])-dz*k,y,Z(q[1])+dx*k, X(q[0])+dz*k,y,Z(q[1])-dx*k); if(i){ const n=i*2; ix.push(n-2,n-1,n,n-1,n+1,n); } });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); g.setIndex(ix); const o=new THREE.Mesh(g,m); o.renderOrder=order; o.frustumCulled=false; return o; }
+function pinAt(q,c,big){ const g=new THREE.Group(), m=new THREE.MeshBasicMaterial({color:c,fog:false,toneMapped:false}), wh=new THREE.MeshBasicMaterial({color:0xffffff,fog:false,toneMapped:false});
+  if(big){ const cone=new THREE.Mesh(new THREE.ConeGeometry(.62,1.9,20),m); cone.rotation.x=Math.PI; cone.position.y=.95; const s=new THREE.Mesh(new THREE.SphereGeometry(.78,20,14),m); s.position.y=2.150; g.add(cone,s); }
+  else { const r=new THREE.Mesh(new THREE.CylinderGeometry(.95,.95,.18,28),wh), d=new THREE.Mesh(new THREE.CylinderGeometry(.66,.66,.22,28),m); r.position.y=.35; d.position.y=.42; g.add(r,d); }
+  g.position.set(X(q[0]),0,Z(q[1])); return g; }
+export function setRoute(r,ends,fit){ lastBusy=performance.now(); const had=rtGrp||routeKeep.size;
+  if(rtGrp){ scene.remove(rtGrp); rtGrp.traverse(o=>{ o.geometry?.dispose(); o.material?.dispose(); }); rtGrp=null; }
+  routeKeep.clear(); ends.forEach(c=>{ const b=DATA.find(d=>d.code===c); if(b) routeKeep.add(b.id); });
+  if(!r){ if(had&&!selected&&!ends.length){ viewOffsetTarget=0; if(view==='tour') backToTour(); } return; }
+  rtGrp=new THREE.Group(); const all=[r.from,...r.path,r.to];
+  rtGrp.add(ribbon(r.path,1.150,.300,rtMat(0xffffff,.95),6),ribbon(r.path,.72,.320,rtMat(0xc8420a,1),7),ribbon(r.path,.72,.320,rtMat(0xff7a3c,.38,true),8));
+  for(const p of [[r.from,r.path[0]],[r.path[r.path.length-1],r.to]]) if(Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])>1) rtGrp.add(ribbon(p,.32,.31,rtMat(0xc8420a,.75),7));
+  rtGrp.add(pinAt(r.from,0x1f7a4c,false),pinAt(r.to,0xc8420a,true)); scene.add(rtGrp);
+  if(!fit) return; const xs=all.map(p=>p[0]), ys=all.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  const i=hooks.insets(), aw=innerWidth-i.right, ah=innerHeight-i.top-i.bottom, tf=Math.tan(camera.fov*Math.PI/360), need=Math.max(((x1-x0)*S+7)/(2*tf*aw/innerHeight),((y1-y0)*S*.95+9)/(2*tf*ah/innerHeight));
+  const t=new THREE.Vector3(X((x0+x1)/2),0,Z((y0+y1)/2)), d=THREE.MathUtils.clamp(need*1.08,40,isMobile?195:170), el=1.02;
+  viewOffsetTarget=1; hideHint(); flyFree(new THREE.Vector3(t.x,Math.sin(el)*d,t.z-Math.cos(el)*d),t); }
+export function setMe(p){ lastBusy=performance.now(); if(meMark){ scene.remove(meMark); meMark=null; } if(p){ meMark=pinAt(p,0x1a73e8,false); scene.add(meMark); } }
 
 /* ============ API ให้ src/main.ts เรียก ============ */
 export function setLayer(name,on){

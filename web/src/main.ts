@@ -1,9 +1,11 @@
 import './scene3d/style.css';
 import './app.css';
-import { BLDGS, byCode, byNum, findBuilding, findRoomExact, findRooms, type Bld } from './catalog.ts';
+import { BLDGS, byCode, byNum, findBuilding, findRoomExact, findRooms, type Bld, type Pt } from './catalog.ts';
 import { CATS, ZONES, type CatKey, type ZoneNum } from './data/services.ts';
 import { closePanel, esc, initPanel, openPanel, panelBuilding, toast, type PanelOpt } from './panel.ts';
-import { flyTo, goZone, initMap, onViewChange, zoomBy, setCategory, setLayer, setSelected, zoneAtView, type LayerName } from './map2d.ts';
+import { fitRoute, flyPt, flyTo, goZone, initMap, onViewChange, zoomBy, setCategory, setLayer, setMe, setRoute, setSelected, zoneAtView, type LayerName } from './map2d.ts';
+import { M_PER_PT, type Route } from './route.ts';
+import { closeRoute, initRoute, openRoute, openRouteUrl, pickOnMap, placeOf, routeLink, routeState, routing, showMe, type Me } from './routeui.ts';
 import { popularTasks, search, type Hit } from './search.ts';
 import { isNight, setTheme } from './theme.ts';
 
@@ -21,6 +23,8 @@ interface Scene3D {
   setActive(on: boolean): void;
   setLayer(name: LayerName, on: boolean): void;
   setNight(on: boolean, instant?: boolean): void;
+  setRoute(r: Route | null, ends: string[], fit: boolean): void;
+  setMe(p: Pt | null): void;
 }
 let scene3d: Scene3D | null = null, loading3d: Promise<Scene3D | null> | null = null, is3d = false;
 let curFloor: number | null = null;
@@ -28,7 +32,7 @@ let curFloor: number | null = null;
 function load3d() {
   loading3d ??= import('./scene3d/app.ts').then((mod) => {
     const m = mod as unknown as Scene3D;
-    m.setHooks({ pick: (code: string) => { const b = byCode.get(code); if (b) select(b); }, closed: () => deselect(true), insets: panelInsets });
+    m.setHooks({ pick: (code: string) => { const b = byCode.get(code); if (b) onPick(b); }, closed: () => deselect(true), insets: panelInsets });
     for (const [k, on] of Object.entries(layerState)) m.setLayer(k as LayerName, on);
     m.setNight(isNight(), true);
     return (scene3d = m);
@@ -46,11 +50,12 @@ async function setView(three: boolean) {
   document.body.classList.toggle('mode3d', three);
   document.body.classList.toggle('mode2d', !three);
   $('tViewT').textContent = three ? '2D' : '3D';
-  $('tView').title = $('pView').title = three ? 'แผนผัง 2 มิติ' : 'มุมมอง 3 มิติ';
+  $('tView').title = $('pView').title = $('rView').title = three ? 'แผนผัง 2 มิติ' : 'มุมมอง 3 มิติ';
   if (!three) {
     scene3d?.setActive(false);
     const b = panelBuilding();
     if (b) requestAnimationFrame(() => flyTo(b));
+    else if (routing()) requestAnimationFrame(fitRoute);
     return;
   }
   if (lost3d) { toast('โปรดโหลดหน้าเว็บใหม่เพื่อเปิดมุมมอง 3 มิติ'); setView(false); return; }
@@ -59,6 +64,7 @@ async function setView(three: boolean) {
   m.setActive(true);
   const b = panelBuilding();
   if (b) m.focus(b.code, curFloor);
+  else if (routing()) { const r = routeState(); m.setRoute(r.route, endsOf(r.from, r.to).map((x) => x.code), true); m.setMe(me?.at ?? null); }
 }
 // WebGL ถูกเบราว์เซอร์ปิด (หน่วยความจำมือถือไม่พอ): กลับแผนผัง 2D ที่ใช้ได้เสมอ
 let lost3d = false;
@@ -80,7 +86,10 @@ $('pView').onclick = () => setView(!is3d);
 
 // ---------- เลือกอาคาร ----------
 const list = $('list') as HTMLDialogElement;
+/** แตะอาคารบนแผนที่: ระหว่างค้นหาเส้นทาง = เลือกจุดเริ่มต้น/ปลายทาง */
+const onPick = (b: Bld) => (routing() ? pickOnMap(b) : select(b));
 function select(b: Bld, opt: PanelOpt = {}) {
+  closeRoute();
   closeResults();
   list.close();
   setSelected(b);
@@ -102,15 +111,18 @@ function deselect(from3d = false) {
 }
 
 // ---------- ลิงก์ตรง: ?b=B08, ?r=15-409 และ #b8 แบบเดิมของ v0.5 ----------
-function setUrl(p: { b?: string; r?: string }) {
+function setUrl(p: { b?: string; r?: string; from?: string; to?: string }) {
   const u = new URL(location.href);
-  u.searchParams.delete('b'); u.searchParams.delete('r'); u.hash = '';
+  for (const k of ['b', 'r', 'from', 'to']) u.searchParams.delete(k); u.hash = '';
   if (p.b) u.searchParams.set('b', p.b);
   if (p.r) u.searchParams.set('r', p.r);
+  if (p.from) u.searchParams.set('from', p.from);
+  if (p.to) u.searchParams.set('to', p.to);
   try { history.replaceState(null, '', u); } catch { /* file:// */ }
 }
 function openFromUrl(): boolean {
   const sp = new URLSearchParams(location.search);
+  if (openRouteUrl(sp)) return true;
   const r = sp.get('r'), bq = sp.get('b');
   const hm = location.hash.match(/^#b(\d+)$/i);
   if (r) {
@@ -132,13 +144,35 @@ initPanel({
   onClose: () => deselect(),
   onFloor: (b, f) => { curFloor = f; scene3d?.setFloorOf(b.code, f); },
   onSelect: (b) => select(b),
+  onRoute: (b) => { const f = curFloor; deselect(); openRoute({ from: null, to: placeOf(b, b.name, f) }); },
 });
+
+// ---------- เส้นทาง + ตำแหน่งปัจจุบัน ----------
+let me: Me | null = null;
+type P = ReturnType<typeof routeState>['from'];
+const endsOf = (...p: P[]) => p.flatMap((x) => (x?.kind === 'b' ? [x.b] : []));
+initRoute({
+  draw: (r, from, to, fit) => {
+    const ends = endsOf(from, to);
+    setRoute(r, ends); scene3d?.setRoute(r, ends.map((b) => b.code), fit && is3d);
+    if (routing()) { const u = new URL(routeLink()).searchParams; setUrl({ from: u.get('from') ?? '', to: u.get('to') ?? '' }); }
+    if (fit && !is3d) requestAnimationFrame(fitRoute);
+  },
+  me: (m) => { me = m; setMe(m?.at ?? null, m ? m.acc / M_PER_PT : 0); scene3d?.setMe(m?.at ?? null); },
+  look: (p) => { if (!is3d) flyPt(p); },
+  // จัดแผนที่ใหม่ให้พ้นแผง (เปิด) / กลับมุมมองโซน (ปิด) · ถ้ามีเส้นทางหรือเลือกอาคารต่อ คำสั่งนั้นจะทับเอง
+  open: (on) => { closeResults(); list.close(); if (!on) setUrl({}); if (!is3d) { const z = zoneAtView(); requestAnimationFrame(() => goZone(z)); } },
+  view: () => setView(!is3d),
+});
+$('tRoute').onclick = () => { deselect(); openRoute(); };
+$('zMe').onclick = () => showMe();
+
 
 /** พื้นที่ที่แถบค้นหาและ panel บังอยู่ (px) — ใช้วางอาคารที่เลือกให้อยู่ในช่องที่มองเห็น ทั้ง 2D และ 3D */
 function panelInsets() {
   const top = $('top').getBoundingClientRect().bottom + 8;
-  const open = !!panelBuilding(), home = $('home');
-  const p = $('panel');
+  const open = !!panelBuilding() || routing(), home = $('home');
+  const p = $(routing() ? 'route' : 'panel');
   return {
     top,
     // แถบหน้าแรกบังแผนที่ซ้ายมือ (คอม) / ด้านล่าง (มือถือ)
@@ -147,7 +181,7 @@ function panelInsets() {
     bottom: !isMobile() ? 0 : open ? p.offsetHeight : is3d ? 0 : home.offsetHeight,
   };
 }
-initMap($('map2d'), $('tags2d'), { onPick: (b) => select(b), onEmpty: () => { closeResults(); } }, panelInsets);
+initMap($('map2d'), $('tags2d'), { onPick, onEmpty: () => { closeResults(); } }, panelInsets);
 
 // ---------- โซน ----------
 let curZone = 0;
@@ -221,7 +255,7 @@ document.addEventListener('pointerdown', (e) => { if (!(e.target as Element).clo
 addEventListener('keydown', (e) => {
   if (e.target === q) return;
   if (e.key === '/') { e.preventDefault(); q.focus(); }
-  else if (e.key === 'Escape') { if (list.open) return; if (layersEl.classList.contains('on')) { showLayers(false); $('tLayers').focus(); return; } deselect(); }
+  else if (e.key === 'Escape') { if (list.open) return; if (layersEl.classList.contains('on')) { showLayers(false); $('tLayers').focus(); return; } if (routing()) closeRoute(); else deselect(); }
 });
 
 // ---------- แผงชั้นข้อมูล ----------

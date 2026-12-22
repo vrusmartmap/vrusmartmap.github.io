@@ -22,6 +22,7 @@
 <div id="tags2d"></div>
 <div id="mapctl" role="group" aria-label="ควบคุมแผนที่">
   <div class="compass" title="แผนที่นี้หันทิศตะวันออก (ถนนพหลโยธิน) ขึ้นด้านบน" role="img" aria-label="ทิศเหนืออยู่ทางซ้ายของแผนที่"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path class="n" d="M8 24 24 18v12z"/><path class="s" d="M40 24 24 18v12z"/></svg><span>เหนือ</span></div>
+  <button id="zMe" aria-label="แสดงตำแหน่งปัจจุบัน" title="ตำแหน่งปัจจุบัน"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   <button id="zIn" aria-label="ขยายแผนที่" title="ขยายแผนที่"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button id="zOut" aria-label="ย่อแผนที่" title="ย่อแผนที่"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
 </div>
@@ -44,10 +45,11 @@
 
 <header id="top">
   <div class="left">
-    <div class="brand"><div class="mark">VRU</div><div><b>SMART MAP</b><small>แผนที่ค้นหาอาคาร · v0.9.1</small></div></div>
+    <div class="brand"><div class="mark">VRU</div><div><b>SMART MAP</b><small>แผนที่ค้นหาอาคาร · v0.10</small></div></div>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" enterkeyhint="search" placeholder="ค้นหาห้อง อาคาร หรือบริการ" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="ค้นหาห้อง อาคาร หรือบริการ">
+      <button id="tRoute" title="ค้นหาเส้นทาง" aria-label="ค้นหาเส้นทาง"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7"/><path d="m13 2 3 3-3 3"/></svg>เส้นทาง</button>
       <div class="results" id="results" role="listbox" aria-label="ผลการค้นหา"></div>
     </div>
   </div>
@@ -109,9 +111,25 @@
     <div class="nav"><button id="pPrev">← อาคารก่อนหน้า</button><button id="pNext">อาคารถัดไป →</button></div>
   </div>
   <div class="p-foot">
-    <button class="btn" id="pNav"><svg viewBox="0 0 24 24"><path d="M12 2 4 21l8-4 8 4z"/></svg>นำทางด้วย Google Maps</button>
+    <button class="btn" id="pNav"><svg viewBox="0 0 24 24"><path d="M12 2 4 21l8-4 8 4z"/></svg>เส้นทางไปยังอาคารนี้</button>
     <button class="btn ghost" id="pCopy" title="คัดลอกลิงก์" aria-label="คัดลอกลิงก์"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
     <button class="btn ghost" id="pView" title="แสดงในมุมมอง 3 มิติ" aria-label="สลับมุมมอง 2 มิติ / 3 มิติ"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></button>
+  </div>
+</aside>
+
+<aside id="route" aria-label="ค้นหาเส้นทาง" inert>
+  <div class="rt-head"><h2>ค้นหาเส้นทาง</h2><button class="close" id="rClose" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="rt-f">
+      <label class="rt-i s"><i></i><input id="rFrom" type="search" enterkeyhint="search" autocomplete="off" placeholder="เลือกจุดเริ่มต้น" aria-label="จุดเริ่มต้น"></label>
+      <label class="rt-i e"><i></i><input id="rTo" type="search" enterkeyhint="search" autocomplete="off" placeholder="เลือกปลายทาง" aria-label="ปลายทาง"></label>
+      <button id="rSwap" title="สลับจุดเริ่มต้นและปลายทาง" aria-label="สลับจุดเริ่มต้นและปลายทาง"><svg viewBox="0 0 24 24"><path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/></svg></button>
+    </div>
+  </div>
+  <div class="p-body" id="rBody"></div>
+  <div class="p-foot" id="rFoot" hidden>
+    <button class="btn ghost" id="rG">เปิดใน Google Maps</button>
+    <button class="btn ghost" id="rCopy" title="คัดลอกลิงก์เส้นทาง" aria-label="คัดลอกลิงก์เส้นทาง"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>
+    <button class="btn ghost" id="rView" title="แสดงในมุมมอง 3 มิติ" aria-label="สลับมุมมอง 2 มิติ / 3 มิติ"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></button>
   </div>
 </aside>
 

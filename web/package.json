@@ -1,7 +1,7 @@
 {
   "name": "vru-smart-map",
   "private": true,
-  "version": "0.9.1",
+  "version": "0.10.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "import": "tsx scripts/import-csv.ts",
     "import:vrooms": "tsx scripts/import-vrooms.ts",
+    "routes:check": "tsx scripts/check-routes.ts",
     "data:check": "tsx scripts/check-data.ts",
     "checklist": "tsx scripts/make-checklist.ts",
     "worksheet": "tsx scripts/make-worksheet.ts",

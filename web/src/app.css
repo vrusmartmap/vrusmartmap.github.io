@@ -259,3 +259,66 @@ body.mode3d #toast{top:150px}
   .m-b.sel .m-roof{fill:#ff6a2b;stroke:#fff}
 }
 .theming :is(body,#top *,#home *,#panel,#panel *,#mapctl *,#svg2d *){transition:background-color .6s,color .6s,border-color .6s,fill .6s!important}
+
+/* ================= เส้นทาง ================= */
+#tRoute{position:absolute;right:5px;top:5px;height:38px;display:flex;align-items:center;gap:6px;border:0;border-radius:6px;background:#1f5c3f;color:#fff;font:600 14px var(--head);padding:0 12px 0 9px;cursor:pointer}
+#tRoute:hover{background:#174a32}
+#tRoute svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.search input{padding-right:108px}
+#route{position:fixed;top:80px;right:16px;bottom:16px;width:380px;z-index:6;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 24px 60px rgba(0,0,0,.2);display:flex;flex-direction:column;overflow:hidden;
+  transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
+#route.open{transform:none;visibility:visible;transition-delay:0s}
+.rt-head{position:relative;padding:18px;border-bottom:1px solid var(--line2)}
+.rt-head h2{font:600 18px/1.4 var(--head);margin-bottom:14px}
+.rt-f{position:relative;display:flex;flex-direction:column;gap:8px;padding-right:52px}
+.rt-i{position:relative;display:block}
+.rt-i i{position:absolute;left:14px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;border:3px solid #1f7a4c}
+.rt-i.e i{border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:0;background:var(--accent)}
+.rt-i.s::after{content:"";position:absolute;left:19px;top:33px;height:23px;border-left:2px dotted var(--ink3)}
+.rt-i input{width:100%;height:46px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:500 15px var(--sans);padding:0 10px 0 38px;outline:none;text-overflow:ellipsis}
+.rt-i input::placeholder{color:var(--ink3);opacity:1}
+.rt-i.act input,.rt-i input:focus{border-color:var(--selb);box-shadow:0 0 0 3px var(--sel);background:var(--card)}
+#rSwap{position:absolute;right:0;top:28px;width:44px;height:44px;border:1px solid var(--line);border-radius:9px;background:var(--card);display:grid;place-items:center;cursor:pointer}
+#rSwap:hover{background:var(--soft)}
+#rSwap svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#rBody .res{padding:9px 4px;font-size:14px}
+#rMsg:empty{display:none}
+#rMsg{font-size:14px;line-height:1.55;border-radius:8px;padding:10px 12px;margin-bottom:12px;background:var(--soft);color:var(--ink)}
+#rMsg.warn,.rt-warn{background:#fff4e5;color:#8a5a00}
+.rt-tip{font-size:13px;color:var(--ink2);margin-bottom:6px}
+.rt-sum b{display:block;font:600 26px/1.25 var(--head)}
+.rt-sum span{font-size:14px;color:var(--ink2)}
+.rt-warn{font-size:13px;border-radius:7px;padding:7px 11px;margin-top:10px}
+.rt-steps{list-style:none;margin-top:12px;border-top:1px solid var(--line2)}
+.rt-steps button{width:100%;min-height:48px;display:flex;gap:12px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line2);background:none;color:var(--ink);font:500 14.5px/1.5 var(--sans);padding:10px 2px;cursor:pointer}
+.rt-steps button:hover{background:var(--paper)}
+.rt-steps .ico{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--sel);color:var(--on)}
+.rt-steps li:last-child .ico{background:var(--accent);color:#fff}
+.rt-steps svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rt-note{font-size:13px;line-height:1.6;color:var(--ink2);margin-top:12px}
+#rFoot[hidden]{display:none}
+/* แผนที่ระหว่างดูเส้นทาง */
+#m-route{pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#m-route path{vector-effect:non-scaling-stroke}
+#m-route .edge{stroke:#fff;stroke-width:10px}#m-route .line{stroke:var(--accent);stroke-width:6px}#m-route .door{stroke:var(--accent);stroke-width:3px;stroke-dasharray:1 6}
+#m-route .acc{fill:#1a73e8;fill-opacity:.14;stroke:#1a73e8;stroke-opacity:.4;stroke-width:1px;vector-effect:non-scaling-stroke}
+.rmk{position:absolute;left:0;top:0;width:0;height:0;z-index:2}#tags2d .tag.sel{z-index:3}.rmk.hide{display:none}
+.rmk::before{content:"";position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;background:#1f7a4c;border:4px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);box-sizing:border-box}
+.rmk.e::before{left:-12px;top:-29px;width:24px;height:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--accent);border-width:3px}
+.rmk.e::after{content:"";position:absolute;left:-4px;top:-21px;width:8px;height:8px;border-radius:50%;background:#fff}
+.rmk.me::before{background:#1a73e8}
+body.routing :is(.svcpin,.zprog,#cam3d){display:none}
+#mapctl #zMe svg{stroke:#1a73e8}
+[data-theme=night]{#rMsg.warn,.rt-warn{background:var(--warn-bg);color:var(--warn)} #m-route .edge{stroke:#10201a}#m-route .line,#m-route .door{stroke:#ff7a3c} .rt-i.e i{background:#ff7a3c} #tRoute{background:#2f7d57} #mapctl #zMe svg{stroke:#8ab8ff}}
+@media (max-width:760px){
+  #route{top:auto;left:0;right:0;bottom:0;width:auto;max-height:54dvh;border-radius:16px 16px 0 0;transform:translateY(105%)}
+  #route.open{transform:none}
+  #route.edit{top:0;max-height:none;border-radius:0;z-index:12}
+  body.mode3d #route{max-height:48dvh}body.mode3d #route.edit{max-height:none}
+  .rt-head{padding:12px 14px}.rt-head h2{font-size:16px;margin-bottom:12px}.rt-f{gap:6px}.rt-i input{height:42px;font-size:16px}.rt-i.s::after{top:30px;height:20px}#rSwap{top:23px}
+  .rt-head .close{top:4px;right:10px}
+  body.routing :is(.search,.mid){display:none}
+  body.routing #mapctl{display:none}
+  #route .p-body{padding:12px 14px}#route .p-foot{padding:8px 14px calc(10px + env(safe-area-inset-bottom))}
+  .search #tRoute{height:38px}
+}

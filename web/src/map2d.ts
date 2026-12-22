@@ -7,6 +7,7 @@ import { BLDGS, MAP, byNum, type Bld, type Pt, type Rect } from './catalog.ts';
 import { CATS, ZONE_Y, type CatKey, type ZoneNum } from './data/services.ts';
 import { lampPoints } from './lamps.ts';
 
+type Mark = { p: Pt; el: HTMLElement };
 export type LayerName = 'buildings' | 'labels' | 'zones' | 'services' | 'trees';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -136,6 +137,9 @@ function draw() {
     bldEls.set(b.num, gb);
   }
 
+  const rg = g('m-route'); // เส้นทาง + วงความคลาดเคลื่อนของตำแหน่งปัจจุบัน
+  rtEl = { acc: el('circle', { r: 0, class: 'acc' }, rg), door: el('path', { class: 'door' }, rg), edge: el('path', { class: 'edge' }, rg), line: el('path', { class: 'line' }, rg) };
+  for (const [k, cls] of [['from', 'rmk s'], ['to', 'rmk e'], ['me', 'rmk me']] as const) { const e = document.createElement('div'); e.className = cls + ' hide'; tagsEl.appendChild(e); marks[k] = { p: [0, 0], el: e }; }
   for (const b of BLDGS) {
     const t = document.createElement('div');
     t.className = 'tag';
@@ -155,6 +159,29 @@ function draw() {
     }
   }
 }
+
+let rtEl: Record<'acc' | 'door' | 'edge' | 'line', SVGElement>;
+const marks = {} as Record<'from' | 'to' | 'me', Mark>, keep = new Set<Bld>();
+let rtBox: [number, number, number, number] | null = null, rtPts: Pt[] = [];
+const mark = (k: keyof typeof marks, p: Pt | null) => { marks[k].el.classList.toggle('hide', !p); if (p) marks[k].p = p; dirty = true; };
+/** วาดเส้นทาง · ends = อาคารต้นทาง/ปลายทาง ให้ป้ายชื่อเต็มแสดงเสมอ */
+export function setRoute(r: { path: Pt[]; from: Pt; to: Pt } | null, ends: Bld[]) {
+  const d = r ? 'M' + r.path.map((p) => p.map((v) => v.toFixed(1)).join()).join('L') : '';
+  rtEl.line.setAttribute('d', d); rtEl.edge.setAttribute('d', d);
+  rtEl.door.setAttribute('d', r ? `M${r.from}L${r.path[0]}M${r.path[r.path.length - 1]}L${r.to}` : '');
+  rtPts = r ? r.path.flatMap((p, i) => { const a = r.path[i - 1] ?? p, n = Math.max(1, Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / 12)); return Array.from({ length: n }, (_, k): Pt => [a[0] + ((p[0] - a[0]) * (k + 1)) / n, a[1] + ((p[1] - a[1]) * (k + 1)) / n]); }) : [];
+  mark('from', r && r.from); mark('to', r && r.to);
+  keep.clear(); ends.forEach((b) => keep.add(b));
+  const P = r ? [...r.path, r.from, r.to] : []; rtBox = r ? [Math.min(...P.map((p) => p[0])), Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[0])), Math.max(...P.map((p) => p[1]))] : null;
+}
+export function fitRoute() {
+  if (!rtBox) return; const [x0, y0, x1, y1] = rtBox, i = insets();
+  const s = Math.max(0.35, Math.min(2.4, (W - i.left - i.right - 80) / (x1 - x0 + 24), (H - i.top - i.bottom - 96) / (y1 - y0 + 12)));
+  animateTo(viewFor((x0 + x1) / 2, (y0 + y1) / 2 - 22 / s, s)); // เผื่อป้ายชื่อเหนือหมุดบนสุด
+}
+/** ตำแหน่งปัจจุบัน (r = ความคลาดเคลื่อน หน่วย pt) */
+export function setMe(p: Pt | null, r = 0) { for (const [k, v] of [['cx', p?.[0] ?? 0], ['cy', p?.[1] ?? 0], ['r', p ? r : 0]] as const) rtEl.acc.setAttribute(k, String(v)); mark('me', p); }
+export const flyPt = (p: Pt) => animateTo(viewFor(p[0], p[1], Math.max(view.s, 1.9)), 500);
 
 function resize() {
   const r = host.getBoundingClientRect();
@@ -332,11 +359,13 @@ function loop(now: number) {
 function placeTags() {
   const near = view.s >= NAME_SCALE;
   const boxes: [number, number, number, number][] = [];
+  // เส้นทาง: กันพื้นที่ไว้ก่อน ป้ายอาคารอื่นไม่ทับเส้นและหมุด
+  if (rtBox) { rtPts.forEach((q) => { const p = toScreen(...q); boxes.push([p.x - 7, p.y - 7, p.x + 7, p.y + 7]); }); for (const k of ['from', 'to'] as const) { const p = toScreen(...marks[k].p); boxes.push([p.x - 13, p.y - 30, p.x + 13, p.y + 12]); } }
   const order = [...BLDGS].sort((a, b) => prio(b) - prio(a));
   for (const b of order) {
     const t = tags.get(b.num)!;
     const p = toScreen(b.cx, b.cy - b.h / 2);
-    const isSel = selected === b;
+    const isSel = selected === b || keep.has(b);
     const show = (layers.labels && layers.buildings && (!only || b.cat === only)) || isSel;
     const wpx = near || isSel ? 30 + short(b.name).length * 6.2 : 30 + b.code.length * 7;
     const box: [number, number, number, number] = [p.x - wpx / 2, p.y - 30, p.x + wpx / 2, p.y - 6];
@@ -349,6 +378,7 @@ function placeTags() {
     t.classList.toggle('sel', isSel);
     t.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,calc(-100% - 6px))`;
   }
+  for (const m of Object.values(marks)) { const p = toScreen(...m.p); m.el.style.transform = `translate(${p.x}px,${p.y}px)`; }
   for (const { b, el: pe } of pins) {
     const p = toScreen(b.cx + b.w / 2, b.cy - b.h / 2);
     const hide = !layers.services || (!!only && b.cat !== only) || p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30;
@@ -356,5 +386,5 @@ function placeTags() {
     if (!hide) pe.style.transform = `translate(${p.x - 13}px,${p.y - 13}px)`;
   }
 }
-const prio = (b: Bld) => (selected === b ? 1e9 : 0) + (b.web ? 5e5 : 0) + (b.cat === 'landmark' ? 3e5 : 0) + b.w * b.h;
+const prio = (b: Bld) => (selected === b || keep.has(b) ? 1e9 : 0) + (b.web ? 5e5 : 0) + (b.cat === 'landmark' ? 3e5 : 0) + b.w * b.h;
 

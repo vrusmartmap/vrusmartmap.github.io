@@ -14,6 +14,7 @@ interface Handlers {
   onClose(): void;
   onFloor(b: Bld, floor: number | null): void;
   onSelect(b: Bld): void;
+  onRoute(b: Bld): void;
 }
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -22,7 +23,7 @@ const PENDING = '<span class="pend">รอตรวจสอบ</span>';
 const ORDER = BLDGS.map((b) => b.num);
 
 let current: Bld | null = null;
-let h: Handlers = { onClose() {}, onFloor() {}, onSelect() {} };
+let h: Handlers = { onClose() {}, onFloor() {}, onSelect() {}, onRoute() {} };
 
 export const panelBuilding = () => current;
 // สลับกลางวัน/กลางคืน: วาดภาพอาคารใหม่ให้ตรงธีม
@@ -34,9 +35,7 @@ export function initPanel(handlers: Handlers) {
   $('pClose').onclick = () => h.onClose();
   $('pPrev').onclick = () => { if (current) h.onSelect(step(-1)); };
   $('pNext').onclick = () => { if (current) h.onSelect(step(1)); };
-  $('pNav').onclick = () => {
-    if (current) open(`https://www.google.com/maps/dir/?api=1&destination=${current.gps.map((v) => v.toFixed(6)).join(',')}`, '_blank', 'noopener');
-  };
+  $('pNav').onclick = () => { if (current) h.onRoute(current); };
   $('pCopy').onclick = async () => {
     if (!current) return;
     const url = linkFor(current);
