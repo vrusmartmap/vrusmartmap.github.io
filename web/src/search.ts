@@ -10,12 +10,15 @@ export type Hit =
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
 
+/** ตัวอักษรนำหน้าเลขห้องของอาคาร เช่น LC101 → "LC", "ตึก LC" (ผู้ใช้ค้น "ตึก lc" แล้วไม่เจอ 22 ธ.ค. 2569) */
+const roomPrefix = (b: Bld) => [...new Set(b.rooms.map((r) => r.roomNumber.match(/^([A-Za-z]{2,}\d?|[ก-ฮ]{2,})(?=[ .-]?\d{3})/)?.[1]).filter((x): x is string => !!x))].flatMap((x) => [x, 'ตึก' + x, 'อาคาร' + x]);
+
 interface Doc { kind: 'bld' | 'task'; b: Bld; t?: Task; name: string; extra: string[] }
 const docs: Doc[] = [
   ...TASKS.map((t): Doc => ({ kind: 'task', b: byNum.get(t.b)!, t, name: t.l, extra: t.q })),
   ...BLDGS.map((b): Doc => ({
     kind: 'bld', b, name: b.name,
-    extra: [b.planName, b.sheet?.shortName ?? '', b.code, ...b.alias, CATS[b.cat].name].filter(Boolean),
+    extra: [b.planName, b.sheet?.shortName ?? '', b.code, ...b.alias, ...roomPrefix(b), CATS[b.cat].name].filter(Boolean),
   })),
 ];
 const fuse = new Fuse(docs, {
