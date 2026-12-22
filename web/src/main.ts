@@ -5,6 +5,7 @@ import { CATS, ZONES, type CatKey, type ZoneNum } from './data/services.ts';
 import { closePanel, esc, initPanel, openPanel, panelBuilding, toast, type PanelOpt } from './panel.ts';
 import { flyTo, goZone, initMap, onViewChange, zoomBy, setCategory, setLayer, setSelected, zoneAtView, type LayerName } from './map2d.ts';
 import { popularTasks, search, type Hit } from './search.ts';
+import { isNight, setTheme } from './theme.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 const isMobile = () => matchMedia('(max-width:760px)').matches;
@@ -19,6 +20,7 @@ interface Scene3D {
   goZone(z: ZoneNum): void;
   setActive(on: boolean): void;
   setLayer(name: LayerName, on: boolean): void;
+  setNight(on: boolean, instant?: boolean): void;
 }
 let scene3d: Scene3D | null = null, loading3d: Promise<Scene3D | null> | null = null, is3d = false;
 let curFloor: number | null = null;
@@ -28,6 +30,7 @@ function load3d() {
     const m = mod as unknown as Scene3D;
     m.setHooks({ pick: (code: string) => { const b = byCode.get(code); if (b) select(b); }, closed: () => deselect(true), insets: panelInsets });
     for (const [k, on] of Object.entries(layerState)) m.setLayer(k as LayerName, on);
+    m.setNight(isNight(), true);
     return (scene3d = m);
   }).catch((err) => {
     console.error(err);
@@ -64,6 +67,14 @@ addEventListener('vru:3dlost', () => {
   if (is3d) setView(false);
   toast('มุมมอง 3D หยุดทำงาน (หน่วยความจำเครื่องไม่พอ) — ใช้แผนผัง 2D ได้ตามปกติ');
 });
+// ---------- กลางวัน / กลางคืน ----------
+const nightUi = () => { const n = isNight(), t = $('tNight'); t.setAttribute('aria-pressed', String(n)); t.title = n ? 'กลับเป็นกลางวัน' : 'โหมดกลางคืน'; };
+nightUi();
+$('tNight').onclick = () => {
+  const root = document.documentElement;
+  root.classList.add('theming'); setTimeout(() => root.classList.remove('theming'), 700); // ไล่สีเฉพาะตอนสลับ
+  setTheme(!isNight()); nightUi(); scene3d?.setNight(isNight());
+};
 $('tView').onclick = () => setView(!is3d);
 $('pView').onclick = () => setView(!is3d);
 

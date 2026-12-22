@@ -64,7 +64,7 @@ export function search(q: string): Hit[] {
     add(d.kind === 'task' ? { type: 'task', b: d.b, t: d.t! } : { type: 'bld', b: d.b });
   }
 
-  const tasks = out.filter((h) => h.type === 'task').slice(0, 5);
+  const tasks = out.filter((h) => h.type === 'task').slice(0, 9);
   const rooms = out.filter((h) => h.type === 'room').slice(0, 6);
   const blds = out.filter((h) => h.type === 'bld').slice(0, 6);
   return [...rooms, ...tasks, ...blds];

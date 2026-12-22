@@ -5,6 +5,7 @@
  */
 import { BLDGS, MAP, byNum, type Bld, type Pt, type Rect } from './catalog.ts';
 import { CATS, ZONE_Y, type CatKey, type ZoneNum } from './data/services.ts';
+import { lampPoints } from './lamps.ts';
 
 export type LayerName = 'buildings' | 'labels' | 'zones' | 'services' | 'trees';
 
@@ -102,6 +103,11 @@ function draw() {
     const hgt = Math.min(12, (r[4] || b.floors) * 0.95), q = el('g', { transform: `translate(${-hgt * 0.62} ${hgt})` }, sh);
     el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], rx: 1.2, ...rot(r) }, q);
   }
+  // กลางคืน (แสดงด้วย CSS เมื่อ data-theme=night): แสงฟุ้งรอบอาคาร + โคมไฟริมถนน
+  const glow = g('m-glow');
+  for (const b of BLDGS) if (b.kind !== 'stand' && b.kind !== 'greenhouse') for (const r of b.rects) for (const o of b.kind === 'houses' ? [1.6] : [2.2, 5.5]) el('rect', { x: r[0] - o, y: r[1] - o, width: r[2] + 2 * o, height: r[3] + 2 * o, rx: o + 1, ...rot(r) }, glow);
+  const lamps = lampPoints(MAP.roads), dots = (r: number) => lamps.map(([x, y]) => `M${(x - r).toFixed(1)},${y.toFixed(1)}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`).join('');
+  for (const r of [9, 5, 1.3]) el('path', { d: dots(r), class: r < 2 ? 'lamp' : 'halo' }, glow);
   const blds = g('m-blds');
   for (const b of BLDGS) {
     const gb = el('g', { class: 'm-b', 'data-n': b.num, style: `--c:${CATS[b.cat].c}` }, blds) as SVGGElement;
@@ -290,7 +296,7 @@ export function setCategory(c: CatKey | null) {
 export function setLayer(name: LayerName, on: boolean) {
   layers[name] = on;
   const id = { buildings: 'm-blds', zones: 'm-zones', trees: 'm-trees' } as Record<string, string>;
-  if (name === 'buildings') svg.querySelector('#m-shadow')!.classList.toggle('off', !on);
+  if (name === 'buildings') for (const q of ['#m-shadow', '#m-glow']) svg.querySelector(q)!.classList.toggle('off', !on);
   if (id[name]) svg.querySelector('#' + id[name])!.classList.toggle('off', !on);
   dirty = true;
 }

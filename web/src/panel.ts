@@ -2,6 +2,7 @@
 import { BLDGS, roomSources, VROOMS_DATE, type Bld, type RoomHit } from './catalog.ts';
 import { CATS, SRC, STLABEL, ZONES, type ServiceUnit, type Task } from './data/services.ts';
 import { heroSvg } from './hero.ts';
+import { isNight } from './theme.ts';
 import type { FloorService, Room } from './types.ts';
 
 export interface PanelOpt {
@@ -24,6 +25,8 @@ let current: Bld | null = null;
 let h: Handlers = { onClose() {}, onFloor() {}, onSelect() {} };
 
 export const panelBuilding = () => current;
+// สลับกลางวัน/กลางคืน: วาดภาพอาคารใหม่ให้ตรงธีม
+addEventListener('vru:theme', () => { const s = document.querySelector('#pPhoto.drawn svg'); if (s && current) s.outerHTML = heroSvg(current, isNight()); });
 export const panelEl = () => $('panel');
 
 export function initPanel(handlers: Handlers) {
@@ -99,7 +102,7 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
       `<span class="sample">${r.inferred ? 'อนุมานจากรูปแบบเลขห้อง · รอตรวจสอบ' : roomSrcLabel(r.room)}</span></div>`
     : t
       ? `<div class="taskcard"><small>งานที่ค้นหา</small><b>${esc(t.l)}</b><span class="fl">${floorLabel(t.f)}</span>` +
-        `<p>ไปที่ <strong>${esc(t.u?.n ?? '')}</strong><br>${esc(b.name)} · ${z.short}</p><span class="sample">จากเว็บไซต์มหาวิทยาลัย · รอตรวจสอบ</span></div>`
+        `<p>ไปที่ <strong>${esc(t.u?.n ?? '')}</strong><br>${esc(b.name)} · ${z.short}</p><span class="sample">${t.u?.st === 'gmap' ? 'ตำแหน่งจาก Google Maps' : 'จากเว็บไซต์มหาวิทยาลัย'} · รอตรวจสอบ</span></div>`
       : '';
 
   const photo = b.sheet?.photo;
@@ -112,7 +115,7 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
     }).join('')
     : photo
     ? `<img src="${esc(import.meta.env.BASE_URL + photo)}" alt="${esc(b.name)}" loading="lazy" decoding="async">`
-    : `${heroSvg(b)}<span class="pcap">ภาพวาดจากขนาดและ${b.look ? 'สีจริง' : 'ตำแหน่งจริง'} · ไม่ใช่ภาพถ่าย</span>`;
+    : `${heroSvg(b, isNight())}<span class="pcap">ภาพวาดจากขนาดและ${b.look ? 'สีจริง' : 'ตำแหน่งจริง'} · ไม่ใช่ภาพถ่าย</span>`;
 
   renderGrid(b);
   const hl = opt.floor ?? r?.floor ?? t?.f ?? null;

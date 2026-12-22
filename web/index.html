@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#dff2e5">
+<script>try{if(localStorage.getItem('vru-theme')==='night'){document.documentElement.dataset.theme='night';document.querySelector('meta[name="theme-color"]').content='#101b16'}}catch(e){}</script>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <meta property="og:title" content="VRU Smart Map">
 <meta property="og:description" content="ค้นหาอาคาร ห้องเรียน และจุดบริการ มรภ.วไลยอลงกรณ์">
@@ -30,29 +31,41 @@
   <canvas id="scene"></canvas>
   <div id="tags"></div>
   <div id="zt"><small id="ztS">โซน 1 จาก 3</small><h2 id="ztH">หน้ามหาวิทยาลัย</h2><p id="ztP"></p></div>
-  <div id="hint"><span class="h-mouse">หมุนล้อเมาส์เพื่อบินไปข้างหน้า · ลากเพื่อมองรอบ</span><span class="h-touch">ปัดขึ้นเพื่อบินไปข้างหน้า · ปัดซ้าย–ขวาเพื่อมองรอบ</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+  <div id="hint"><span class="h-mouse"></span><span class="h-touch"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
   <div id="mini"><b>← เหนือ</b><canvas id="mcv" width="156" height="548"></canvas></div>
+  <div id="rot3d" role="group" aria-label="หมุนมุมมอง">
+    <button id="c3" class="compass" title="หันกลับด้านหน้า" aria-label="เข็มทิศ กดเพื่อหันกลับด้านหน้า"><svg id="c3n" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path class="n" d="M24 6 18 23h12z"/><path class="s" d="M24 42 18 25h12z"/></svg><span>เหนือ</span></button>
+    <button id="rL" title="หมุนซ้าย" aria-label="หมุนซ้าย 45 องศา"><svg viewBox="0 0 24 24"><path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 4 14"/></svg></button>
+    <button id="rR" title="หมุนขวา" aria-label="หมุนขวา 45 องศา"><svg viewBox="0 0 24 24"><path d="M20 5v5h-5"/><path d="M19.4 10A8 8 0 1 0 20 14"/></svg></button>
+  </div>
   <div id="tip"></div>
   <div id="loader"><div>กำลังประกอบหุ่นจำลอง</div></div>
 </div>
 
 <header id="top">
   <div class="left">
-    <div class="brand"><div class="mark">VRU</div><div><b>SMART MAP</b><small>แผนที่ค้นหาอาคาร · v0.8</small></div></div>
+    <div class="brand"><div class="mark">VRU</div><div><b>SMART MAP</b><small>แผนที่ค้นหาอาคาร · v0.9</small></div></div>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" enterkeyhint="search" placeholder="ค้นหาห้อง อาคาร หรือเรื่องที่จะทำ" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="ค้นหาห้อง อาคาร หรือเรื่องที่จะไปทำ">
       <div class="results" id="results" role="listbox" aria-label="ผลการค้นหา"></div>
     </div>
   </div>
+  <div class="mid">
   <div class="zonebar" id="zonebar" role="group" aria-label="ไปยังโซน">
     <button class="zbtn on" data-z="1" aria-pressed="true"><small>โซน 1</small>หน้ามอ</button>
     <button class="zbtn" data-z="2" aria-pressed="false"><small>โซน 2</small>กลางมอ</button>
     <button class="zbtn" data-z="3" aria-pressed="false"><small>โซน 3</small>หลังมอ</button>
     <div class="zprog"><div id="zprog"></div></div>
   </div>
+  <div id="cam3d" role="group" aria-label="รูปแบบมุมมอง 3D">
+    <button id="cFree" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12c0 2.2-3.6 4-8 4s-8-1.8-8-4 3.6-4 8-4c2.6 0 4.9.6 6.4 1.6"/><path d="M19 5.5v4.3h-4.3"/></svg>หมุน 360°</button>
+    <button id="cTour" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7 3 3 7z"/></svg>บินตามทาง</button>
+  </div>
+  </div>
   <div class="right">
     <button class="ibtn vbtn" id="tView" title="มุมมอง 3D" aria-label="สลับมุมมอง 2D / 3D"><span id="tViewT">3D</span></button>
+    <button class="ibtn" id="tNight" title="โหมดกลางคืน" aria-label="โหมดกลางคืน" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><svg class="sunny" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg></button>
     <button class="ibtn" id="tLayers" title="ชั้นข้อมูล" aria-label="ชั้นข้อมูล" aria-expanded="false" aria-controls="layers"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>
     <button class="ibtn" id="tList" title="รายการอาคาร" aria-label="รายการอาคาร"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>
   </div>
@@ -75,7 +88,7 @@
   <label><input type="checkbox" data-layer="services" checked><span class="sw"></span>จุดบริการ</label>
   <label><input type="checkbox" data-layer="trees" checked><span class="sw"></span>ต้นไม้</label>
   <h3 class="lh">ที่มาของแผนที่</h3>
-  <p class="lnote">วัดตำแหน่งอาคาร ถนน น้ำ และต้นไม้จากภาพดาวเทียม <b>ถ่าย 5 มี.ค. 2569</b> (อ้างอิง Esri World Imagery, Vantor)<br>สิ่งที่สร้างหรือรื้อหลังจากนั้นอาจยังไม่ตรง<br>ถนนเส้นประ = ต้นไม้บัง รอทีมเดินยืนยัน</p>
+  <p class="lnote">วัดตำแหน่งอาคาร ถนน น้ำ และต้นไม้จากภาพดาวเทียม <b>ถ่าย 5 มี.ค. 2569</b> (อ้างอิง Esri World Imagery, Vantor)<br>สิ่งที่สร้างหรือรื้อหลังจากนั้นอาจยังไม่ตรง<br>ถนนเส้นประ = ต้นไม้บัง รอทีมเดินยืนยัน<br>โหมดกลางคืน: ไฟหน้าต่างและเสาไฟเป็นภาพประกอบ ไม่ได้บอกว่าอาคารเปิดอยู่</p>
 </div>
 
 <aside id="panel" aria-label="รายละเอียดอาคาร" inert>

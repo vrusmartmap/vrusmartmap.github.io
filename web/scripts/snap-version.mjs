@@ -13,12 +13,15 @@ mkdirSync(out, { recursive: true });
 const edge = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'snap-'))}`, '--no-first-run', '--hide-scrollbars', '--use-angle=d3d11', 'about:blank'], { stdio: 'ignore' });
 const zone = (z) => `document.querySelector('.zbtn[data-z="${z}"]')?.click()`;
 const d3 = `if(document.getElementById('tView')&&!document.body.classList.contains('mode3d'))document.getElementById('tView').click()`;
+const night = `if(document.documentElement.dataset.theme!=='night')document.getElementById('tNight')?.click()`, tour = `document.getElementById('cTour')?.click()`;
 const D = { w: 1920, h: 1080 }, P = { w: 390, h: 844, m: true };
 const shots = [
   ['01_คอม_หน้าแรก', D, '', [], 4000], ['02_คอม_กลางมอ', D, null, [zone(2)], 3500], ['03_คอม_หลังมอ', D, null, [zone(3)], 3500],
   ['04_คอม_แผงอาคาร_B02', D, '?b=B02#b2', [], 5000],
   ['05_คอม_3D_หน้ามอ', D, '', [d3], 11000], ['06_คอม_3D_กลางมอ', D, null, [zone(2)], 5000], ['07_คอม_3D_หลังมอ', D, null, [zone(3)], 5000],
   ['08_มือถือ_หน้าแรก', P, '', [], 4000], ['09_มือถือ_แผงอาคาร_B02', P, '?b=B02#b2', [], 5000], ['10_มือถือ_3D', P, '', [d3], 11000],
+  // v0.9 ขึ้นไป: โหมดกลางคืน + บินตามทาง (เวอร์ชันเก่าไม่มีปุ่ม จะได้ภาพเดิม)
+  ['11_คอม_บินตามทาง', D, '', [d3, tour], 9000], ['12_คอม_กลางคืน', D, '', [night], 3000], ['13_คอม_3D_กลางคืน', D, '', [night, d3], 9000], ['14_มือถือ_กลางคืน', P, '', [night], 3000], ['15_มือถือ_3D_กลางคืน', P, '', [night, d3], 9000],
 ];
 try {
   let page; for (let i = 0; i < 40 && !page; i++) { await sleep(250); page = await fetch(`http://127.0.0.1:${port}/json/list`).then((r) => r.json()).then((l) => l.find((t) => t.type === 'page')).catch(() => null); }

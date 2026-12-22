@@ -165,3 +165,96 @@ body.mode3d #zt::before{content:"";position:absolute;inset:-70px -140px -40px -4
   .hrow{flex-wrap:nowrap;overflow-x:auto;padding:3px 10px;scrollbar-width:none}
   .hrow::-webkit-scrollbar{display:none}
 }
+
+/* ---------- 3D: เลือกรูปแบบมุมมอง + ปุ่มหมุน ---------- */
+.mid{justify-self:center;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+body.mode2d #cam3d{display:none}
+#cam3d{pointer-events:auto;display:flex;gap:2px;padding:4px;background:var(--glass);border:1px solid var(--line);border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+#cam3d button{min-height:40px;display:flex;align-items:center;gap:7px;border:0;border-radius:999px;background:none;color:var(--ink2);font:600 14px var(--sans);padding:0 16px 0 13px;cursor:pointer;white-space:nowrap}
+#cam3d button:hover{color:var(--ink);background:var(--soft)}
+#cam3d button[aria-pressed="true"]{background:var(--sel);color:var(--on)}
+#cam3d svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#rot3d{position:fixed;right:128px;bottom:16px;z-index:4;display:flex;flex-direction:column;gap:6px;align-items:center;transition:right .4s}
+#rot3d button{width:44px;height:44px;border:1px solid var(--line);background:var(--glass);border-radius:10px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(20,58,41,.12)}
+#rot3d button:hover{background:var(--soft);border-color:var(--selb)}
+#rot3d button svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#rot3d .compass{width:56px;height:auto;border:0;background:none;box-shadow:none;display:block;padding:0}
+#rot3d .compass:hover{background:none}
+#rot3d .compass svg{width:44px;height:44px;stroke:none}
+#rot3d .compass circle{fill:var(--glass);stroke:var(--line);stroke-width:2}
+#rot3d .compass .n{fill:var(--accent)}#rot3d .compass .s{fill:#b9c9c0}
+body.focus #rot3d{right:412px}
+body:not(.cam-free):not(.focus) #rL,body:not(.cam-free):not(.focus) #rR{display:none}
+body.mode3d #toast{top:150px}
+@media (max-width:760px){
+  .mid{grid-column:1/-1;order:4;justify-self:stretch}.mid .zonebar{align-self:stretch;order:0}
+  #zt{right:76px}#hint{width:max-content;max-width:78vw;text-align:center}
+  #cam3d button{font-size:13px}
+  #rot3d{right:10px;bottom:calc(20px + env(safe-area-inset-bottom))}
+  body.focus #rot3d{right:10px;bottom:calc(46vh + 12px)}
+  body.focus #c3{display:none}
+  body.mode3d #toast{top:244px}
+}
+@media (max-width:400px){.right{gap:5px}#top{gap:6px}.brand{padding:9px 9px 9px 7px;gap:7px}}
+
+/* ---------- ปุ่มกลางคืน ---------- */
+#tNight .sunny{display:none}
+[data-theme=night] #tNight .moon{display:none}[data-theme=night] #tNight .sunny{display:block}
+#m-glow{display:none;pointer-events:none}
+
+/* ================= โหมดกลางคืน: เขียวเข้มเกือบดำ ตัวหนังสือสว่าง แสงอุ่นจากอาคาร ================= */
+[data-theme=night]{
+  color-scheme:dark;
+  --ink:#e8f4ec; --ink2:#b9cfc2; --ink3:#9bb3a6;
+  --paper:#182820; --card:#111d17; --line:#33503f; --line2:#25392e;
+  --soft:#1b3327; --sel:#275740; --selb:#4d9a71; --on:#e6fbee;
+  --accent-soft:#3a2115; --glass:rgba(17,29,23,.94);
+  --warn-bg:#3a2c12; --warn-l:#6b5220; --warn:#ffd48a; --ok-bg:#173626; --ok-l:#2c6646; --ok:#93e0b1;
+}
+[data-theme=night] body.mode2d{background:#0f1914}
+[data-theme=night] :is(.search input,.zonebar,.ibtn,#mini,.tag){border-color:var(--line)}
+[data-theme=night] .tag::after{background:rgba(232,244,236,.5)}
+[data-theme=night] .tag.sel{color:#fff;border-color:#ff8a56}
+[data-theme=night] .zbtn:hover:not(.on){background:rgba(255,255,255,.06)}
+[data-theme=night] .zprog{background:rgba(255,255,255,.12)}[data-theme=night] .zprog div{background:#ffc46b}
+[data-theme=night] :is(.pend,.pc.warn,.st.web,.st.gmap,.st.old,.st.infer){background:var(--warn-bg);border-color:var(--warn-l);color:var(--warn)}
+[data-theme=night] :is(.pc.ok,.st.ok){background:var(--ok-bg);border-color:var(--ok-l);color:var(--ok)}
+[data-theme=night] .st.conflict{background:#40191a;color:#ffb0ab}
+[data-theme=night] .hot{background:#3a2115;border-color:#7a4025;color:#ffbf9e}
+[data-theme=night] .tag.hot{background:var(--sel);color:var(--on)}
+[data-theme=night] .sc .note{color:var(--warn)}
+[data-theme=night] .frow.on .f{color:#ffa67c}
+[data-theme=night] :is(.hrow a.rate,.rate.wide){background:#352a10;border-color:#6d5a24;color:#ffdf94}
+[data-theme=night] :is(.btn:not(.ghost),#hTasks button):hover{background:#32704f}
+[data-theme=night] :is(#toast,#tip){background:#e8f4ec;color:#12211a}
+[data-theme=night] #loader{background:#0f1914}
+[data-theme=night] .photo code{background:var(--card)}
+[data-theme=night] :is(.roomcard,.taskcard) .sample{background:rgba(0,0,0,.35)}
+[data-theme=night] .pcap{background:rgba(10,18,14,.78);color:#dcebe2}
+[data-theme=night] .photo.drawn{background:#20362a}
+[data-theme=night] #list::backdrop{background:rgba(0,0,0,.6)}
+[data-theme=night] #hCats button[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 30%,var(--card))}
+[data-theme=night] #layers .sw{background:#4a6356}
+[data-theme=night] .compass{text-shadow:0 0 3px #0f1914,0 0 3px #0f1914,0 0 3px #0f1914}
+[data-theme=night] .compass .n{fill:#ff7d47!important}[data-theme=night] .compass .s{fill:#5d766a!important}
+[data-theme=night] :where(button,a,input,[tabindex]):focus-visible{outline-color:#ffd48a}
+[data-theme=night] #cam3d{box-shadow:0 2px 12px rgba(0,0,0,.5)}
+/* แผนผัง 2D กลางคืน */
+[data-theme=night]{
+  .m-out{fill:#0f1914}.m-campus{fill:#15231b}.m-hwy{fill:#2b343a}.m-field{fill:#1a2c20}.m-garden{fill:#1c3526}.m-forest{fill:#183122}.m-park{fill:#232d2b}
+  .m-water{fill:#153a50;stroke:#25566f}.m-court{fill:#1f4a3b;stroke:#4a6a5b}.m-court.sand{fill:#4d4430}
+  .m-rcase polyline{stroke:#1b2723}.m-roads polyline{stroke:#46564f}.m-roads .path{stroke:#3a4238}.m-rcase .gs{stroke:#b87440}.m-rline polyline{stroke:#71827a}
+  .m-shed{fill:#3a433f;stroke:#55625b}.m-pav{fill:#6b4436;stroke:#8d6a5c}.m-tower{fill:#46589c;stroke:#8592c9}.m-deck{fill:#5b665f;stroke:#79857d}.m-fount{fill:#bfe6ff;fill-opacity:.4}
+  .m-tree{fill:#2c5236;fill-opacity:.75;stroke:#3b6a47}
+  .m-zline{stroke:rgba(232,244,236,.32)}
+  #m-text text{fill:#d5e6db;stroke:rgba(12,20,16,.8)}
+  #m-shadow{fill:#000;fill-opacity:.35}
+  #m-glow{display:block;fill:#ffbd59;fill-opacity:.13}
+  #m-glow .halo{fill:#ffc36b;fill-opacity:.12}#m-glow .lamp{fill:#ffe7b0;fill-opacity:.95}
+  .m-roof{fill:color-mix(in srgb,var(--c) 58%,#1c2a24);stroke:#ffcf87;stroke-width:.8;stroke-opacity:.85}
+  .m-ridge{stroke:#fff;stroke-opacity:.28}.m-shade{fill-opacity:.26}
+  .m-poolw{fill:#36b4dc;stroke:#c9efff}.m-track{fill:#6f3d2f}.m-pitch{fill:#2f5a35}
+  .m-b:hover .m-roof{fill:color-mix(in srgb,var(--c) 85%,#fff)}
+  .m-b.sel .m-roof{fill:#ff6a2b;stroke:#fff}
+}
+.theming :is(body,#top *,#home *,#panel,#panel *,#mapctl *,#svg2d *){transition:background-color .6s,color .6s,border-color .6s,fill .6s!important}
