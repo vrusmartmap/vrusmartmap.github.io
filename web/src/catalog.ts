@@ -92,6 +92,12 @@ for (const r of (vroomsData as { rooms: Room[] }).rooms) VROOMS.set(r.buildingId
 const keyOf = (s: string) => s.toLowerCase().replace(/^(ห้อง|room|rm\.?)/, '').replace(/[‐-―−_.\s-]/g, '');
 const srcList = (r: Room) => (Array.isArray(r.src) ? r.src : r.src ? [r.src] : []);
 
+/** อาคารที่เจ้าของโค้ดยืนยัน 22 ธ.ค. 2569 ว่าทีมตรวจห้องแล้วทั้งหมด (100 ปี, 75 ปี, เรียนรวมวิทยาศาสตร์) */
+export const TEAM_CONFIRMED = new Set(['B02', 'B12', 'B29']);
+/** ห้องถือว่าตรวจสอบแล้วเมื่อรู้ชั้น และ (ทีมยืนยันอาคารนั้น หรือมีในระบบจองห้อง V Rooms ที่ระบุอาคารได้ชัด)
+ *  V Rooms ที่ไม่แยกอาคารย่อย (เช่น B38/B39) ยังรอตรวจ เพราะยังไม่รู้ว่าอยู่หลังไหน */
+const confirmed = (r: Room) => r.floor > 0 && (TEAM_CONFIRMED.has(r.buildingId) || (srcList(r).includes('vrooms') && !/ไม่แยกอาคาร/.test(r.note ?? '')));
+
 /** รวมห้องจากป้ายที่ทีมถ่าย (field) กับ V Rooms: เลขห้อง/ชั้นตามป้ายจริง, ชื่อ/ความจุตาม V Rooms */
 function mergeRooms(field: Room[], vr: Room[]): Room[] {
   const out = new Map<string, Room>();
@@ -108,7 +114,7 @@ function mergeRooms(field: Room[], vr: Room[]): Room[] {
       src: ['field', 'vrooms'],
     });
   }
-  return [...out.values()].sort((a, b) => (a.floor || 99) - (b.floor || 99) || a.roomNumber.localeCompare(b.roomNumber, 'th', { numeric: true }));
+  return [...out.values()].map((r) => ({ ...r, verified: confirmed(r) })).sort((a, b) => (a.floor || 99) - (b.floor || 99) || a.roomNumber.localeCompare(b.roomNumber, 'th', { numeric: true }));
 }
 export const roomSources = srcList;
 /** อาคารที่จำนวนชั้นถูกปรับขึ้นตามเลขห้อง (ให้ check-data รายงาน) */

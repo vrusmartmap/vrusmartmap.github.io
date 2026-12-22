@@ -79,7 +79,7 @@ for (const b of BLDGS) for (const r of b.rooms) {
   else if (s.includes('vrooms')) bySrc.vrooms++;
 }
 const withRooms = BLDGS.filter((b) => b.rooms.length).length;
-console.log(`ห้องทั้งหมด ${rooms} ใน ${withRooms}/${BLDGS.length} อาคาร · ตรวจแล้ว ${bySrc.sheet} · ป้ายตรง V Rooms ${bySrc.both} · ป้ายอย่างเดียว ${bySrc.field} · V Rooms อย่างเดียว ${bySrc.vrooms} · ไม่ทราบชั้น ${noFloor}`);
+console.log(`ห้องทั้งหมด ${rooms} ใน ${withRooms}/${BLDGS.length} อาคาร · ตรวจสอบแล้ว ${BLDGS.reduce((n, b) => n + b.rooms.filter((r) => r.verified).length, 0)} (จากชีต ${bySrc.sheet}) · ป้ายตรง V Rooms ${bySrc.both} · ป้ายอย่างเดียว ${bySrc.field} · V Rooms อย่างเดียว ${bySrc.vrooms} · ไม่ทราบชั้น ${noFloor}`);
 for (const w of warns) console.log('WARN  ' + w);
 for (const e of errors) console.log('ERROR ' + e);
 console.log(`${errors.length} ข้อผิดพลาด, ${warns.length} คำเตือน`);

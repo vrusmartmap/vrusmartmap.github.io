@@ -1,5 +1,5 @@
 /** Panel อาคาร (ใช้ร่วมกันทั้งหน้า 2D และฉาก 3D) — หน้าตาเดิมจาก v0.5 */
-import { BLDGS, roomSources, VROOMS_DATE, type Bld, type RoomHit } from './catalog.ts';
+import { BLDGS, roomSources, TEAM_CONFIRMED, VROOMS_DATE, type Bld, type RoomHit } from './catalog.ts';
 import { CATS, SRC, STLABEL, ZONES, type ServiceUnit, type Task } from './data/services.ts';
 import { heroSvg } from './hero.ts';
 import { isNight } from './theme.ts';
@@ -73,9 +73,11 @@ const roomFloor = (f: number) => (f ? 'ชั้น ' + f : 'ไม่ระบ�
 function roomSrcLabel(room: Room | null): string {
   if (!room) return '';
   const src = roomSources(room);
-  if (src.includes('sheet') || room.verified) return 'ตรวจสอบแล้ว';
+  if (src.includes('sheet')) return 'ตรวจสอบแล้ว';
   const fl = room.floorInferred ? ' · ชั้นอนุมานจากเลขห้อง' : '';
-  if (src.includes('field') && src.includes('vrooms')) return 'ป้ายหน้าห้องตรงกับระบบจองห้องของมหาวิทยาลัย (V Rooms)';
+  if (room.verified && src.includes('field') && src.includes('vrooms')) return 'ตรวจสอบแล้ว · ป้ายหน้าห้องตรงกับระบบจองห้องของมหาวิทยาลัย (V Rooms)';
+  if (room.verified && TEAM_CONFIRMED.has(room.buildingId)) return 'ตรวจสอบแล้ว · ยืนยันโดยคณะผู้จัดทำ';
+  if (room.verified) return 'ตรวจสอบแล้ว · อ้างอิงระบบจองห้องของมหาวิทยาลัย (V Rooms)' + fl;
   if (src.includes('vrooms')) return 'จากระบบจองห้องของมหาวิทยาลัย (V Rooms) · รอตรวจสอบ' + fl;
   return 'จากภาพถ่ายป้ายหน้าห้องของคณะผู้จัดทำ · รอตรวจสอบ';
 }
@@ -86,10 +88,11 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
   $('pCode').textContent = b.code;
   $('pZone').textContent = `โซน ${b.zone} · ${z.name}`;
   $('pName').textContent = b.name;
-  const verified = !!b.sheet?.verified;
+  const verified = !!b.sheet?.verified, okRooms = b.rooms.filter((r) => r.verified).length;
   $('pChips').innerHTML =
     `<span class="pc" style="--c:${CATS[b.cat].c}"><i></i>${esc(CATS[b.cat].name)}</span>` +
-    (verified ? '<span class="pc ok">ตรวจสอบแล้ว</span>' : '<span class="pc warn">รอตรวจสอบ</span>') +
+    (okRooms ? `<span class="pc ok">ห้องตรวจสอบแล้ว ${okRooms === b.rooms.length ? 'ทั้งหมด ' + okRooms : `${okRooms} จาก ${b.rooms.length}`} ห้อง</span>` : '') +
+    (verified ? '<span class="pc ok">ตรวจสอบแล้ว</span>' : okRooms && /รอตรวจสอบ/.test(b.note) ? '' : `<span class="pc warn">${okRooms ? 'รายละเอียดอาคาร' : ''}รอตรวจสอบ</span>`) +
     (b.note ? `<span class="pc warn">${esc(b.note)}</span>` : '');
 
   // การ์ดผลค้นหา
