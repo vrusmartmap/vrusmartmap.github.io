@@ -21,7 +21,7 @@ const shots = [
   ['05_คอม_3D_หน้ามอ', D, '', [d3], 11000], ['06_คอม_3D_กลางมอ', D, null, [zone(2)], 5000], ['07_คอม_3D_หลังมอ', D, null, [zone(3)], 5000],
   ['08_มือถือ_หน้าแรก', P, '', [], 4000], ['09_มือถือ_แผงอาคาร_B02', P, '?b=B02#b2', [], 5000], ['10_มือถือ_3D', P, '', [d3], 11000],
   // v0.9 ขึ้นไป: โหมดกลางคืน + บินตามทาง (เวอร์ชันเก่าไม่มีปุ่ม จะได้ภาพเดิม)
-  ['11_คอม_บินตามทาง', D, '', [d3, tour], 9000], ['12_คอม_กลางคืน', D, '', [night], 3000], ['13_คอม_3D_กลางคืน', D, '', [night, d3], 9000], ['14_มือถือ_กลางคืน', P, '', [night], 3000], ['15_มือถือ_3D_กลางคืน', P, '', [night, d3], 9000],
+  ['11_คอม_บินตามทาง', D, '', [d3, 6000, tour], 4000], ['12_คอม_กลางคืน', D, '', [night], 3000], ['13_คอม_3D_กลางคืน', D, '', [night, d3], 9000], ['14_มือถือ_กลางคืน', P, '', [night], 3000], ['15_มือถือ_3D_กลางคืน', P, '', [night, d3], 9000],
 ];
 try {
   let page; for (let i = 0; i < 40 && !page; i++) { await sleep(250); page = await fetch(`http://127.0.0.1:${port}/json/list`).then((r) => r.json()).then((l) => l.find((t) => t.type === 'page')).catch(() => null); }
@@ -37,7 +37,7 @@ try {
       await send('Emulation.setTouchEmulationEnabled', { enabled: !!v.m });
       await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url: url + path }); if (js.length) await sleep(2500);
     }
-    for (const e of js) await send('Runtime.evaluate', { expression: e });
+    for (const e of js) { if (typeof e === 'number') await sleep(e); else await send('Runtime.evaluate', { expression: e }); } // ตัวเลข = รอ (ms)
     await sleep(wait);
     const r = await send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(out, name + '.png'), Buffer.from(r.result.data, 'base64')); console.log('ok', name);
