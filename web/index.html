@@ -2,8 +2,13 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#16191d">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dff2e5">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="VRU Smart Map">
+<meta property="og:description" content="ค้นหาอาคาร ห้องเรียน และจุดบริการ มรภ.วไลยอลงกรณ์">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="th_TH">
 <meta name="description" content="แผนที่ดิจิทัลค้นหาอาคารและห้องเรียน มหาวิทยาลัยราชภัฏวไลยอลงกรณ์ ในพระบรมราชูปถัมภ์">
 <title>VRU Smart Map — แผนที่ค้นหาอาคารและห้องเรียน</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,33 +16,39 @@
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 </head>
 <body class="mode2d">
+<noscript><p style="padding:24px;font:16px/1.6 sans-serif">เว็บนี้ต้องเปิด JavaScript จึงจะแสดงแผนที่ได้</p></noscript>
 <div id="map2d"></div>
 <div id="tags2d"></div>
+<div id="mapctl" role="group" aria-label="ควบคุมแผนที่">
+  <div class="compass" title="แผนที่นี้หันทิศตะวันออก (ถนนพหลโยธิน) ขึ้นด้านบน" role="img" aria-label="ทิศเหนืออยู่ทางซ้ายของแผนที่"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path class="n" d="M8 24 24 18v12z"/><path class="s" d="M40 24 24 18v12z"/></svg><span>เหนือ</span></div>
+  <button id="zIn" aria-label="ซูมเข้า" title="ซูมเข้า"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="zOut" aria-label="ซูมออก" title="ซูมออก"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+</div>
 
 <!-- ฉาก 3D: โหลด three.js เมื่อกด "มุมมอง 3D" เท่านั้น -->
 <div id="v3d">
   <canvas id="scene"></canvas>
   <div id="tags"></div>
-  <div id="zt"><small id="ztS">ZONE 01 / 03</small><h2 id="ztH">หน้ามหาวิทยาลัย</h2><p id="ztP"></p></div>
-  <div id="hint"><span>เลื่อนเมาส์ / ปัดขึ้น เพื่อบินไปข้างหน้า · ลากเพื่อมองรอบ</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
-  <div id="mini"><b>แผนผัง</b><canvas id="mcv" width="156" height="548"></canvas></div>
+  <div id="zt"><small id="ztS">โซน 1 จาก 3</small><h2 id="ztH">หน้ามหาวิทยาลัย</h2><p id="ztP"></p></div>
+  <div id="hint"><span class="h-mouse">หมุนล้อเมาส์เพื่อบินไปข้างหน้า · ลากเพื่อมองรอบ</span><span class="h-touch">ปัดขึ้นเพื่อบินไปข้างหน้า · ปัดซ้าย–ขวาเพื่อมองรอบ</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+  <div id="mini"><b>← เหนือ</b><canvas id="mcv" width="156" height="548"></canvas></div>
   <div id="tip"></div>
   <div id="loader"><div>กำลังประกอบหุ่นจำลอง</div></div>
 </div>
 
-<div id="top">
+<header id="top">
   <div class="left">
-    <div class="brand"><div class="mark">VRU</div><div><b>SMART MAP</b><small>แผนที่ค้นหาอาคาร · v0.7</small></div></div>
+    <div class="brand"><div class="mark">VRU</div><div><b>SMART MAP</b><small>แผนที่ค้นหาอาคาร · v0.8</small></div></div>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" enterkeyhint="search" placeholder="จะไปทำอะไร? เช่น จ่ายค่าเทอม, กยศ, 15-409" autocomplete="off" aria-label="ค้นหาห้อง อาคาร หรือเรื่องที่จะไปทำ">
-      <div class="results" id="results" role="listbox"></div>
+      <input id="q" type="search" enterkeyhint="search" placeholder="ค้นหาห้อง อาคาร หรือเรื่องที่จะทำ" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="ค้นหาห้อง อาคาร หรือเรื่องที่จะไปทำ">
+      <div class="results" id="results" role="listbox" aria-label="ผลการค้นหา"></div>
     </div>
   </div>
-  <div class="zonebar" id="zonebar">
-    <button class="zbtn on" data-z="1"><small>ZONE 01</small>หน้ามอ</button>
-    <button class="zbtn" data-z="2"><small>ZONE 02</small>กลางมอ</button>
-    <button class="zbtn" data-z="3"><small>ZONE 03</small>หลังมอ</button>
+  <div class="zonebar" id="zonebar" role="group" aria-label="ไปยังโซน">
+    <button class="zbtn on" data-z="1" aria-pressed="true"><small>โซน 1</small>หน้ามอ</button>
+    <button class="zbtn" data-z="2" aria-pressed="false"><small>โซน 2</small>กลางมอ</button>
+    <button class="zbtn" data-z="3" aria-pressed="false"><small>โซน 3</small>หลังมอ</button>
     <div class="zprog"><div id="zprog"></div></div>
   </div>
   <div class="right">
@@ -45,31 +56,32 @@
     <button class="ibtn" id="tLayers" title="ชั้นข้อมูล" aria-label="ชั้นข้อมูล" aria-expanded="false" aria-controls="layers"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>
     <button class="ibtn" id="tList" title="รายการอาคาร" aria-label="รายการอาคาร"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>
   </div>
-</div>
+</header>
 
 <div id="home">
   <div class="hrow" id="hMore">
     <a class="rate" href="https://docs.google.com/forms/d/e/1FAIpQLSelV6fxsIAEzke8BZuWiQlsez1DYZk1XVP9XgOrrMGtxJp0mA/viewform" target="_blank" rel="noopener">★ ประเมินเว็บนี้ · 2 นาที</a>
     <button id="hShare">ส่งให้เพื่อน</button>
   </div>
-  <div class="hrow" id="hTasks" aria-label="เรื่องที่ทำบ่อย"></div>
-  <div class="hrow" id="hCats" aria-label="แสดงเฉพาะหมวด"></div>
+  <div class="hrow" id="hTasks" role="group" aria-label="เรื่องที่ทำบ่อย"></div>
+  <div class="hrow" id="hCats" role="group" aria-label="แสดงเฉพาะหมวด"></div>
 </div>
 
 <div id="layers" role="group" aria-label="ชั้นข้อมูล">
-  <h3>ชั้นข้อมูล <small>LAYERS</small></h3>
+  <h3>ชั้นข้อมูล</h3>
   <label><input type="checkbox" data-layer="buildings" checked><span class="sw"></span>อาคาร</label>
   <label><input type="checkbox" data-layer="labels" checked><span class="sw"></span>ป้ายชื่อ</label>
   <label><input type="checkbox" data-layer="zones" checked><span class="sw"></span>โซน (หน้ามอ / กลางมอ / หลังมอ)</label>
   <label><input type="checkbox" data-layer="services" checked><span class="sw"></span>จุดบริการ</label>
   <label><input type="checkbox" data-layer="trees" checked><span class="sw"></span>ต้นไม้</label>
-  <p class="lnote">ถนนเส้นประ = แนวที่ภาพถ่ายเห็นไม่ชัด รอทีมเดินยืนยัน<br>ตำแหน่งอาคารวัดจากภาพถ่ายทางอากาศ ธ.ค. 2569</p>
+  <h3 class="lh">ที่มาของแผนที่</h3>
+  <p class="lnote">วัดตำแหน่งอาคาร ถนน น้ำ และต้นไม้จากภาพดาวเทียม <b>ถ่าย 5 มี.ค. 2569</b> (อ้างอิง Esri World Imagery, Vantor)<br>สิ่งที่สร้างหรือรื้อหลังจากนั้นอาจยังไม่ตรง<br>ถนนเส้นประ = ต้นไม้บัง รอทีมเดินยืนยัน</p>
 </div>
 
-<aside id="panel" aria-live="polite">
+<aside id="panel" aria-label="รายละเอียดอาคาร" inert>
   <div class="p-head">
     <div class="p-id"><span class="code" id="pCode">B00</span><span id="pZone"></span></div>
-    <h2 class="p-name" id="pName">—</h2>
+    <h2 class="p-name" id="pName" tabindex="-1">—</h2>
     <div class="p-chips" id="pChips"></div>
     <button class="close" id="pClose" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
@@ -79,7 +91,7 @@
     <div class="grid" id="pGrid"></div>
     <div id="pAbout"></div>
     <div id="pSvc"></div>
-    <div class="sec" id="pRoomsSec"><h4><span>ชั้น · ห้อง</span><span>ROOMS</span></h4><div id="pRooms"></div></div>
+    <div class="sec" id="pRoomsSec"><h4>ห้องแยกตามชั้น</h4><div id="pRooms"></div></div>
     <a class="rate wide" href="https://docs.google.com/forms/d/e/1FAIpQLSelV6fxsIAEzke8BZuWiQlsez1DYZk1XVP9XgOrrMGtxJp0mA/viewform" target="_blank" rel="noopener">★ ลองใช้แล้วเป็นอย่างไร? ช่วยประเมินเว็บ · 2 นาที</a>
     <div class="nav"><button id="pPrev">← อาคารก่อนหน้า</button><button id="pNext">อาคารถัดไป →</button></div>
   </div>
@@ -90,8 +102,8 @@
   </div>
 </aside>
 
-<div id="list"><div class="list-box"><h3>อาคารทั้งหมด <button class="close" style="position:static" id="lClose" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h3><div id="listBody"></div></div></div>
-<div id="toast"></div>
+<dialog id="list" aria-labelledby="listH"><div class="list-box"><h3><span id="listH">อาคารทั้งหมด</span> <button class="close" style="position:static" id="lClose" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h3><div id="listBody"></div></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

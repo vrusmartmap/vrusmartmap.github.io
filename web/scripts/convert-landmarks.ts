@@ -17,13 +17,13 @@ const CFG: Record<string, Cfg> = {
     names: { WarmSandConcrete: 'wall', SandSlabTrim: 'trim', InteriorCreamWall: 'wall', TimberToneLouver: 'accent', DarkBronzeSubframe: 'trim',
       BronzeMetalRailing: 'trim', TintedHallWindow: 'glass', Sign_50th_Anniversary: 'accent' },
   },
-  // อาคารเตี้ยของโมเดลอยู่ฝั่ง +Z (ใต้) ตรงกับฐานในแผนผัง จึงไม่หมุน · ตัดตะแกรงพัดลมแอร์ให้ไม่เกินงบสามเหลี่ยม
+  // อาคารเตี้ยของโมเดลอยู่ฝั่ง +Z (ตะวันตก) ตรงกับฐานในแผนผัง จึงไม่หมุน · ตัดตะแกรงพัดลมแอร์ให้ไม่เกินงบสามเหลี่ยม
   B02: {
     drop: ['CampusPlazaGround', 'ACFanGrille'], turn180: false, floors: 15, floorHeight: 3.8,
     names: { OffWhiteConcrete: 'wall', LightGreySlabTrim: 'trim', RecessedBalconyShadow: 'accent', TintedWindowGlass: 'glass',
       AluminumWindowFrame: 'trim', ACCondenserBox: 'trim', PenthouseSlopedRoof: 'roof', RoofTelecomAntenna: 'trim', Sign_100th_Srinagarindra: 'accent' },
   },
-  // ด้านหน้าหันทิศเหนือ (ถนนพหลโยธิน) — ยังเป็นสมมติฐาน · จำนวนชั้นยังไม่ยืนยัน ใช้ค่าเดิมในแผนผัง
+  // ด้านหน้าหันไปทางถนนพหลโยธิน (−Z, ทิศตะวันออก) — ยังเป็นสมมติฐาน · จำนวนชั้นยังไม่ยืนยัน ใช้ค่าเดิมในแผนผัง
   B01: {
     drop: ['ReflectingPoolWater', 'FrontGreenLawn', 'WalkwayPavement', 'BrickCurbBorder'], turn180: true, floors: 3, floorHeight: 6,
     names: { PureWhiteConcrete: 'wall', CorniceWhiteTrim: 'trim', CharcoalCoreWall: 'wall', GoldTintedCurtainWall: 'glass', DarkTintedGlass: 'glass',

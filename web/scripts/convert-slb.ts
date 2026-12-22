@@ -23,7 +23,7 @@ new Function('THREE', 'scene', `let buildingGroup; const floorGroups = []; const
 ${code}
 buildScienceBuilding();`)(THREE, scene);
 
-// ---------- หมุนด้านหน้า (+Z) ไปทาง +X (ทิศตะวันออกบนแผนผัง — ยังเป็นสมมติฐาน) ----------
+// ---------- หมุนด้านหน้า (+Z) ไปทาง +X (ขวาของแผนผัง = ทิศใต้ — ยังเป็นสมมติฐาน) ----------
 const FRONT_LIMIT = 9.6, SQUASH = 0.25; // ส่วนที่ยื่นหน้าอาคาร (กันสาด บันได ที่จอด) ย่อความลึกเหลือ 25%
 const SAGE = [0x84afa8, 0xb56e4a], TRIM = [0x5b827c, 0x1e2226, 0x9aa3ab, 0x22252a], GLASS = [0x1d6fa5, 0x263c4d];
 const category = (hex: number) => (GLASS.includes(hex) ? 'glass' : SAGE.includes(hex) ? 'accent' : TRIM.includes(hex) ? 'trim' : 'wall');

@@ -11,7 +11,7 @@ const poly = (pts: V[], fill: string, extra = '') => `<polygon points="${P(pts)}
 export function heroSvg(b: Bld): string {
   const wall = b.look?.wall ?? '#ece8de', accent = b.look?.accent ?? '#cfc8b8', glass = b.look?.glass ?? '#5c6d78';
   // เรือนไทย 3 จั่ว: แยกหลังคาเป็น 3 ผืน · อนุสาวรีย์: ลานขั้นบันได
-  const [r0] = b.rects, rects: Rect[] = b.kind === 'houses' ? b.rects.slice(4, 14)
+  const [r0] = b.rects, rects: Rect[] = b.kind === 'houses' ? b.rects.slice(62, 74)
     : b.kind === 'thai' ? [0, 1, 2].map((i) => [r0[0] + (r0[2] / 3) * i + 0.7, r0[1] + (i === 1 ? 0 : 2), r0[2] / 3 - 1.4, r0[3] - (i === 1 ? 0 : 4), 1, 0, '#c8693f', 'gable'] as Rect) : b.rects;
   const x0 = Math.min(...rects.map((r) => r[0])), x1 = Math.max(...rects.map((r) => r[0] + r[2])), y0 = Math.min(...rects.map((r) => r[1])), y1 = Math.max(...rects.map((r) => r[1] + r[3]));
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
@@ -30,7 +30,7 @@ export function heroSvg(b: Bld): string {
     for (let i = 0; i < 4; i++) {
       const [p, n] = [q[i], q[(i + 1) % 4]], nx = n[1] - p[1], ny = -(n[0] - p[0]);
       if (nx + ny <= 0.01) continue; // ด้านหลัง มองไม่เห็น
-      const k = nx > ny ? 0.8 : 1; // ตะวันออกเข้มกว่าใต้
+      const k = nx > ny ? 0.8 : 1; // ผนังด้านขวาเข้มกว่าด้านซ้าย
       out.push(poly([at(...p, 0), at(...n, 0), at(...n, H), at(...p, H)], mul(wall, k)));
       const len = Math.hypot(n[0] - p[0], n[1] - p[1]), bays = Math.max(2, Math.round(len / 6));
       const L = (t: number): V => [p[0] + (n[0] - p[0]) * t, p[1] + (n[1] - p[1]) * t];

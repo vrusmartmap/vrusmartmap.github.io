@@ -1,7 +1,7 @@
 """ปั้นอาคารสัญลักษณ์ใน Blender แบบไม่เปิดหน้าต่าง → public/models/<รหัส>.glb
 รัน:  blender -b --factory-startup -P model-src/blender/landmarks.py -- [B36 B39 ...] [--preview โฟลเดอร์]
 อ้างอิงรูปทรงและสีจากรูปอาคารบน map.vru.ac.th + ภาพถ่ายทางอากาศ (ดูอ้างอิงเท่านั้น ไม่ได้นำรูปมาใช้)
-หน่วยเมตร · x = ตะวันออก, y = เหนือ, z = ขึ้น (ส่งออกแล้ว +Z ของ glTF = ใต้ ตาม docs/model-contract.md)"""
+หน่วยเมตร · x = ขวาของแผนผัง (ทิศใต้), y = บนของแผนผัง (ถนนพหลโยธิน ทิศตะวันออก), z = ขึ้น (ส่งออกแล้ว +Z ของ glTF = ล่างของแผนผัง)"""
 import bpy, bmesh, math, os, sys
 from mathutils import Matrix, Vector
 
@@ -129,14 +129,14 @@ def slab_floors(s, x0, y0, x1, y1, n, fh, bay=3.6, z=0, balcony=()):
 
 def B39():
     s = Model({'wall': ('#f1f0ec', .8, 0), 'roof': ('#8e3b34', .75, 0), 'glass': ('#4c7390', .25, .2), 'trim': ('#ffffff', .8, 0), 'accent': ('#2f7a4c', .6, 0)}, 5, 3.6)
-    ox, oy = 307.5, 1329
+    ox, oy = 306.7, 1322.5
     def R(x, y, w, h, n, roof):
         x0, x1, y1, y0 = (x - ox) * PT, (x + w - ox) * PT, -(y - oy) * PT, -(y + h - oy) * PT; slab_floors(s, x0, y0, x1, y1, n, 3.6)
         cx, cy, W, D = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
         if roof: s.hip('roof', cx, cy, n * 3.6, W, D, 3.4)
         else:
             for q in (-1, 1): s.box('trim', cx, cy + q * D / 2, n * 3.6, W + .4, .3, 1); s.box('trim', cx + q * W / 2, cy, n * 3.6, .3, D + .4, 1)
-    R(300, 1287, 22, 33, 5, 1); R(289, 1287, 11, 20, 4, 0); R(301, 1339, 21, 32, 5, 1); R(290, 1350, 11, 20, 4, 0); R(296, 1320, 31, 18, 5, 1)
+    R(301, 1284, 19.5, 30, 5, 1); R(290, 1284, 11, 20, 4, 0); R(301, 1331, 19.5, 30, 5, 1); R(290, 1342, 11, 19, 4, 0); R(296, 1314, 28.3, 17, 5, 1)
     # หอกลางด้านหน้า (ตะวันตก): ระแนงขาว + โดม
     tx, ty, H = (292.5 - ox) * PT, 0, 24
     s.box('wall', tx, ty, 0, 7, 10, H); s.box('glass', tx - 3.45, ty, 4, .3, 7.4, H - 6)
@@ -177,43 +177,48 @@ def B24():
     s.export('B24')
 
 def B01():
-    s = Model({'wall': ('#e9e6df', .8, 0), 'roof': ('#cfd3d3', .6, .1), 'glass': ('#c79a45', .3, .25), 'trim': ('#ffffff', .75, 0), 'accent': ('#3d4b57', .3, .3)}, 3, 7)
-    W, D = 128 * PT, 158 * PT; H = 21
-    s.box('wall', 0, 0, 0, W - 4, D - 4, 1.4); s.box('trim', 0, 0, 1.4, W - 8, D - 8, .4)
-    bw, bd = W - 26, D - 28; s.box('accent', 0, -2, 1.8, bw, bd, H - 3) # ตัวอาคารกระจกเข้มอยู่หลังแนวเสา
+    """หอประชุม 80 ปี: ผังขั้นบันไดตามภาพดาวเทียม 5 มี.ค. 2569 (ตัวหลัก 160×108, หลัง 133×51, มุขหน้า 62×29 pt) · หน้าตาตามภาพออกแบบ"""
+    s = Model({'wall': ('#e9e6df', .8, 0), 'roof': ('#dfe3e2', .6, .1), 'glass': ('#c79a45', .3, .25), 'trim': ('#ffffff', .75, 0), 'accent': ('#3d4b57', .3, .3)}, 3, 7)
+    def R(x, y, w, h): return (x + w / 2 - 395) * PT, -(y + h / 2 - 394) * PT, w * PT, h * PT
+    MX, MY, MW, MD = R(315, 329, 160, 108); BX, BY, BW, BD = R(332, 437, 133, 51); FX, FY, FW, FD = R(363, 300, 62, 29)
+    H, base = 19, 1.6
+    for x, y, w, d in ((MX, MY, MW, MD), (BX, BY, BW, BD), (FX, FY, FW, FD)): s.box('wall', x, y, 0, w - 1, d - 1, base)
+    s.box('accent', MX, MY, base, MW - 20, MD - 18, H - 3); s.box('wall', BX, BY + 3, base, BW - 8, BD - 4, 14.5) # ตัวอาคารกระจกเข้มหลังแนวเสา + ปีกหลังทึบ
     # เสาร่มคอนกรีตขาว: โคนเล็ก บานออกรับหลังคา
-    def tree(x, y, r=7.2):
-        s.cyl('trim', x, y, 1.8, 1.0, H * .5, 14); z = 1.8 + H * .5
-        pr = [(1.0, 0), (1.25, 2.2), (2.0, 4.4), (3.5, 6.4), (r, 8.3)]
-        for (r0, a), (r1, b) in zip(pr, pr[1:]): s.cyl('trim', x, y, z + a, r0, b - a, 14, r1)
-    nx, ny = 6, 8
-    for i in range(nx):
-        for q in (-1, 1): tree(-W / 2 + 9 + i * (W - 18) / (nx - 1), q * (D / 2 - 9))
-    for j in range(1, ny - 1):
-        for q in (-1, 1): tree(q * (W / 2 - 9), -D / 2 + 9 + j * (D - 18) / (ny - 1))
-    # หลังคา: แผ่นใหญ่ยื่น ลาดขึ้นหาสันหน้า (เหนือ)
-    z = 1.8 + H * .5 + 8.2; a, b = W / 2, D / 2
-    s.poly('roof', [(3, 2, 1, 0), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 8), (5, 6, 9, 8), (6, 7, 9), (7, 4, 8, 9)],
-           [(-a, -b, z), (a, -b, z), (a, b, z), (-a, b, z), (-a, -b, z + 1.6), (a, -b, z + 1.6), (a, b, z + 1.6), (-a, b, z + 1.6), (0, -b * .55, z + 8.5), (0, b * .72, z + 8.5)])
-    # ตะเข็บแผ่นหลังคา: เส้นนูนจากชายคาขึ้นสันตามแนวลาด
-    e, rise = z + 1.6, 6.9
-    def rib(p, q, dx, dy): s.poly('trim', [(0, 1, 2, 3)], [(p[0] - dx, p[1] - dy, p[2] + .3), (p[0] + dx, p[1] + dy, p[2] + .3), (q[0] + dx, q[1] + dy, q[2] + .3), (q[0] - dx, q[1] - dy, q[2] + .3)])
-    for i in range(1, 20):
-        y = -b + i * D / 20; end = b * .72 if y > 0 else b * .55; u = min(1, (b - abs(y)) / (b - end))
-        for q in (-1, 1): rib((q * a, y, e), (q * a * (1 - u), y, e + rise * u), 0, .22 * q)
+    def tree(x, y, h=H, r=6.2):
+        s.cyl('trim', x, y, base, .95, h * .52, 12); z = base + h * .52; pr = [(.95, 0), (1.2, .1), (1.9, .22), (3.3, .32), (r, .42)]
+        for (r0, a), (r1, b) in zip(pr, pr[1:]): s.cyl('trim', x, y, z + a * h, r0, (b - a) * h, 12, r1)
+    ztop = base + H * .94; ey = MD / 2 - 7; ex = MW / 2 - 7
+    for i in range(9):
+        x = MX - ex + i * 2 * ex / 8
+        if abs(x - FX) > FW / 2: tree(x, MY + ey)
+        if i in (0, 8): tree(x, MY - ey)
+    for j in range(1, 5):
+        for q in (-1, 1): tree(MX + q * ex, MY - ey + j * 2 * ey / 5)
+    for q in (-1, 1): tree(FX + q * (FW / 2 - 5), FY + FD / 2 - 5)
+    # หลังคาหลัก: ปั้นหยาลาดต่ำ สันยาวตามแนวกว้าง
+    a, b, rise = MW / 2, MD / 2, 7.5; e = ztop + 1.5
+    s.box('trim', MX, MY, ztop, MW, MD, 1.5); s.hip('roof', MX, MY, e, MW, MD, rise, 0)
+    def rib(p, q, dx, dy): s.poly('trim', [(0, 1, 2, 3)], [(p[0] - dx, p[1] - dy, p[2] + .28), (p[0] + dx, p[1] + dy, p[2] + .28), (q[0] + dx, q[1] + dy, q[2] + .28), (q[0] - dx, q[1] - dy, q[2] + .28)])
+    for i in range(1, 24):
+        x = -a + i * MW / 24; u = min(1, (a - abs(x)) / b)
+        for q in (-1, 1): rib((MX + x, MY + q * b, e), (MX + x, MY + q * b * (1 - u), e + rise * u), -.2 * q, 0)
     for i in range(1, 16):
-        x = -a + i * W / 16; u = 1 - abs(x) / a
-        for q, end in ((1, b * .72), (-1, b * .55)): rib((x, q * b, e), (x, q * (b + (end - b) * u), e + rise * u), -.22 * q, 0)
-    for q in (-1, 1): # ขอบหลังคาขาว
-        s.box('trim', 0, q * (b - .4), z - .1, W, .8, 2.1); s.box('trim', q * (a - .4), 0, z - .1, .8, D, 2.1)
-    # โถงหน้า: ซุ้มโค้งกระจกทอง 3 ช่อง (ตามภาพออกแบบ)
-    fy = -2 + bd / 2; s.box('wall', 0, fy + 1.5, 1.8, 56, 5, 17)
-    for x, w, h in [(-17, 11, 10), (0, 13, 12.5), (17, 11, 10)]:
+        y = -b + i * MD / 16; u = 1 - abs(y) / b
+        for q in (-1, 1): rib((MX + q * a, MY + y, e), (MX + q * (a - b * u), MY + y, e + rise * u), 0, .2 * q)
+    # ปีกหลัง: ดาดฟ้าขอบขาวต่ำกว่าหลังคาหลัก
+    s.box('roof', BX, BY, base + 14.5, BW, BD, .8)
+    for q in (-1, 1): s.box('trim', BX, BY + q * (BD / 2 - .4), base + 14.5, BW, .8, 1.8); s.box('trim', BX + q * (BW / 2 - .4), BY, base + 14.5, .8, BD, 1.8)
+    s.windows('accent', BX - BW / 2 + 6, BY - BD / 2 + 1, BX + BW / 2 - 6, BY - BD / 2 + 1, base + 3, 8, 14, .3)
+    # มุขหน้า: ซุ้มโค้งกระจกทอง 3 ช่อง ใต้หลังคายื่น
+    fy = FY + FD / 2 - 9; s.box('wall', FX, (fy + MY + MD / 2) / 2 - 4, base, FW - 6, fy - MY - MD / 2 + 8, 15.5)
+    for x, w, h in [(-13.5, 9.5, 9.5), (0, 11.5, 12), (13.5, 9.5, 9.5)]:
         n = 14; pr = [(-w / 2, 0), (w / 2, 0)] + [(w / 2 * math.cos(math.pi * i / n), h - w / 2 + w / 2 * math.sin(math.pi * i / n)) for i in range(n + 1)]
-        s.prism('glass', pr, 0, .5, Matrix.Translation((x, fy + 3.9, 1.8)))
-        for k in range(-2, 3): s.box('trim', x + k * w / 5, fy + 4.5, 1.8, .22, .2, h * .72)
-        s.box('trim', x, fy + 4.5, 1.8 + h * .5, w, .2, .22)
-    for i in range(6): s.box('trim', 0, D / 2 - 6 + i * .8 - .4, 0, 50, .8, 1.7 - i * .28)
+        s.prism('glass', pr, 0, .5, Matrix.Translation((FX + x, fy, base)))
+        for k in range(-2, 3): s.box('trim', FX + x + k * w / 5, fy + .6, base, .22, .2, h * .72)
+        s.box('trim', FX + x, fy + .6, base + h * .5, w, .2, .22)
+    s.box('trim', FX, FY + 1, ztop - .4, FW + 2, FD + 2, 1.7); s.box('roof', FX, FY + 1, ztop + 1.3, FW, FD, .5)
+    for i in range(6): s.box('trim', FX, FY + FD / 2 - .6 - i * .1, 0, FW - 14, .8 + i * .7, 1.6 - i * .26)
     s.export('B01')
 
 os.makedirs(PREVIEW, exist_ok=True) if PREVIEW else None

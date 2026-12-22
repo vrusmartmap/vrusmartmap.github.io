@@ -8,7 +8,7 @@ export type CatKey = 'edu' | 'hall' | 'service' | 'shop' | 'sport' | 'dorm' | 'l
 export type ZoneNum = 1 | 2 | 3;
 export interface ZoneInfo { name: string; short: string; s: number; desc: string; count?: number }
 export interface Source { t: string; u: string; y: string }
-export type SrcStatus = 'web' | 'old' | 'conflict' | 'infer';
+export type SrcStatus = 'web' | 'gmap' | 'old' | 'conflict' | 'infer';
 /** หน่วยบริการ: k รหัส, n ชื่อ, t ทำอะไรได้, d เอกสาร, s แหล่งข้อมูล, st สถานะแหล่งข้อมูล */
 export interface ServiceUnit {
   k: string; n: string; t?: string[]; d?: string[]; tip?: string; hot?: string; note?: string;
@@ -25,7 +25,7 @@ export const CATS: Record<CatKey, { name: string; c: string }> = {
   school:{name:'โรงเรียนสาธิต',c:'#0aa2c0'}, unknown:{name:'ยังไม่ระบุ',c:'#8a9097'}
 };
 
-/* 3 zones by position on the official plan (y = distance south of Phahonyothin) */
+/* 3 zones by position on the official plan (y = ระยะจากถนนพหลโยธินเข้าไปทางตะวันตก) */
 export const ZONE_Y: [number, number] = [640,1400];
 export const ZONES: Record<ZoneNum, ZoneInfo> = {
   1:{name:'หน้ามหาวิทยาลัย',short:'หน้ามอ',s:100,desc:'ถนนพหลโยธิน → อนุสาวรีย์ → อาคาร 80 ปี → อาคาร 100 ปี'},
@@ -41,6 +41,7 @@ export const ALIAS: Record<number, string[]> = {5:['ว่ายน้ำ','ส�
   28:['วจก','วิทยาการจัดการ','บริหาร'],38:['โรงฝึกงาน','ปฏิบัติการอุตสาหกรรม'],39:['อุตสาหกรรม','วิศวะ','ช่าง','อาคาร 9','ตึก 9'],31:['ห้องสมุด','library','สำนักวิทยบริการ','คอม'],10:['โรงอาหาร','canteen','กินข้าว'],
   20:['ห้องพยาบาล','พยาบาล'],22:['atm','ธนาคาร','กรุงไทย'],21:['ร้านสะดวกซื้อ','tops','ท็อปส์','มินิมาร์ท'],2:['100ปี'],1:['80ปี'],9:['หอประชุม'],43:['หอใน'],33:['เรียนรวม'],
   58:['อาคาร 50 ปี','50ปี','หอประชุม 50 ปี','อาคารอเนกประสงค์','ห้องประชุม','จัดกิจกรรม'],
+  112:['เซเว่น','เซเว่นอีเลฟเว่น','seven','7-11','7-eleven','711','ร้านสะดวกซื้อ','มินิมาร์ท','ซื้อของ','ขนม'],
   56:['รีสอร์ท','วลัยฮัท','วลัย ฮัท','hut'],
   29:['scc','scc2','science learning building','ตึกร่วมวิทย์','ตึกรวมวิทย์','uni learning center','sandbox','co-learning space','ห้องscc','ห้องประชุมเพชรบุรีวิทยาลงกรณ์']};
 
@@ -48,6 +49,7 @@ export const ALIAS: Record<number, string[]> = {5:['ว่ายน้ำ','ส�
    Every entry cites the university web page it came from. st: web = เว็บไซต์มหาวิทยาลัย (ยังต้องยืนยันหน้างาน)
    old = แหล่งข้อมูลเก่า/ไม่ระบุปี · conflict = แหล่งข้อมูลขัดกัน · infer = อนุมานจากตารางเบอร์โทร */
 export const SRC: Record<string, Source> = {
+  gmap:{t:'Google Maps: 7-Eleven สาขา 15716',u:'https://www.google.com/maps/search/?api=1&query=14.1345383,100.6179717',y:'อ่าน ธ.ค. 2569'},
   faq:{t:'คำถามที่พบบ่อย vru.ac.th',u:'http://www.vru.ac.th/about-vru/Question-vru.php',y:'ไม่ระบุปี'},
   tel:{t:'เบอร์ติดต่อภายในมหาวิทยาลัย (สวท.)',u:'https://acad.vru.ac.th/ac_telephone.php',y:'ไม่ระบุปี'},
   old:{t:'ติดต่อมหาวิทยาลัย (เว็บไซต์เดิม)',u:'http://oldvru.vru.ac.th/contact.html',y:'เว็บเดิม'},
@@ -74,7 +76,7 @@ export const SRC: Record<string, Source> = {
   food:{t:'ประกาศจัดหาผู้ประกอบการศูนย์อาหาร',u:'https://www.vru.ac.th/news_vru_057/',y:'2565'},
   oldtel:{t:'เบอร์โทรศัพท์ภายใน (เว็บไซต์เดิม)',u:'http://oldvru.vru.ac.th/about-vru/telephone.html',y:'เว็บเดิม'}
 };
-export const STLABEL: Record<SrcStatus, string> = {web:'จากเว็บไซต์มหาวิทยาลัย · ยังต้องยืนยันหน้างาน',old:'แหล่งข้อมูลเก่า · ต้องยืนยัน',conflict:'แหล่งข้อมูลขัดกัน · ต้องตรวจหน้างาน',infer:'อนุมานจากตารางเบอร์โทร · ต้องยืนยัน'};
+export const STLABEL: Record<SrcStatus, string> = {web:'จากเว็บไซต์มหาวิทยาลัย · ยังต้องยืนยันหน้างาน',old:'แหล่งข้อมูลเก่า · ต้องยืนยัน',conflict:'แหล่งข้อมูลขัดกัน · ต้องตรวจหน้างาน',infer:'อนุมานจากตารางเบอร์โทร · ต้องยืนยัน',gmap:'จาก Google Maps · ยังต้องยืนยันหน้างาน'};
 export const SERVICES: Record<number, BuildingServices> = {
   2:{about:'อาคารสำนักงานอธิการบดีและหน่วยบริการกลางของนักศึกษา: งานทะเบียน การเงิน บัณฑิตวิทยาลัย และห้องประชุมใหญ่',
      extra:{t:'ชั้น 1–5 มีโซนนักศึกษาพร้อมถังขยะแยกประเภท',s:['sdg']},
@@ -111,7 +113,9 @@ export const SERVICES: Record<number, BuildingServices> = {
   15:{about:'คณะเทคโนโลยีการเกษตร',floors:{1:[{k:'agri',n:'อาคารสำนักงานคณะ ชั้น 1',t:['สอบถามทุนการศึกษาของคณะ'],note:'อาคารสำนักงานอยู่หลังใดในกลุ่ม B15 ยังไม่ยืนยัน (อาคารเรียนของคณะคือ B14)',s:['agri'],st:'web'}]}},
   19:{about:'อาคารเรียน 5 คณะวิทยาศาสตร์และเทคโนโลยี',floors:{3:[{k:'biot',n:'หลักสูตรนวัตกรรมชีวผลิตภัณฑ์',t:['ติดต่อหลักสูตร'],ph:'02-529-0674-7',s:['biot'],st:'web'}]}},
   10:{about:'ศูนย์อาหาร: ประกาศปี 2565 ระบุร้านค้า 11 ร้าน และ 2 ซุ้ม · ต้องยืนยันว่าเป็นอาคารเดียวกับโรงอาหารในแผนผัง',
-     floors:{0:[{k:'food',n:'ศูนย์อาหาร',t:['ร้านอาหาร 11 ร้าน + 2 ซุ้ม (ข้อมูลปี 2565)'],s:['food'],st:'old'}]}}
+     floors:{0:[{k:'food',n:'ศูนย์อาหาร',t:['ร้านอาหาร 11 ร้าน + 2 ซุ้ม (ข้อมูลปี 2565)'],s:['food'],st:'old'}]}},
+  112:{about:'7-Eleven ข้างประตูหน้ามหาวิทยาลัย ฝั่งขวามือเมื่อเข้าจากถนนพหลโยธิน',
+     floors:{1:[{k:'seven',n:'7-Eleven สาขามหาวิทยาลัยราชภัฏวไลยอลงกรณ์ (15716)',t:['อาหาร เครื่องดื่ม ของใช้','เปิด 24 ชั่วโมง (ตาม Google Maps)'],s:['gmap'],st:'gmap'}]}}
 };
 /* tasks people actually search for → building · floor · unit */
 export const TASKS: Task[] = [

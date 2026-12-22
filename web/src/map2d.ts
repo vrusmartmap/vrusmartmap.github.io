@@ -1,6 +1,6 @@
 /**
  * แผนผัง 2D (SVG) วาดจาก plan.json — หน้าแรกที่โหลดเร็ว ไม่พึ่ง three.js
- * พิกัดทั้งหมดเป็น pt ของ PDF แผนผัง: x → ตะวันออก, y → ใต้ (ห่างจากถนนพหลโยธิน)
+ * พิกัดทั้งหมดเป็น pt ของแผนผัง: บน (y น้อย, ถนนพหลโยธิน) = ตะวันออก, ขวา (x มาก) = ใต้, ซ้าย = เหนือ
  * ป้ายชื่อและจุดบริการเป็น HTML ทับบน SVG (คลาส .tag / .svcpin เดียวกับฉาก 3D)
  */
 import { BLDGS, MAP, byNum, type Bld, type Pt, type Rect } from './catalog.ts';
@@ -10,7 +10,7 @@ export type LayerName = 'buildings' | 'labels' | 'zones' | 'services' | 'trees';
 
 const NS = 'http://www.w3.org/2000/svg';
 /** ขอบเขตแผนผัง (pt) เดียวกับมินิแมปของ v0.5 */
-const BOUNDS = { x0: 54, y0: 117, x1: 621, y1: 2106 };
+const BOUNDS = { x0: 38, y0: 117, x1: 622, y1: 2106 };
 const ZONE_CENTER: Record<ZoneNum, number> = { 1: 420, 2: 1010, 3: 1760 };
 const ZONE_SPAN: Record<ZoneNum, [number, number]> = { 1: [117, ZONE_Y[0]], 2: [ZONE_Y[0], ZONE_Y[1]], 3: [ZONE_Y[1], BOUNDS.y1] };
 const NAME_SCALE = 1.35; // px ต่อ pt ที่เริ่มแสดงชื่ออาคารเต็ม
@@ -42,7 +42,7 @@ const short = (n: string) => n.replace(/^อาคาร/, '').replace(/\s*\(.*?
 
 export function initMap(container: HTMLElement, tagLayer: HTMLElement, handlers: Handlers, getInsets: () => Insets) {
   host = container; tagsEl = tagLayer; h = handlers; insets = getInsets;
-  svg = el('svg', { id: 'svg2d', 'aria-label': 'แผนผังมหาวิทยาลัย' }) as SVGSVGElement;
+  svg = el('svg', { id: 'svg2d', tabindex: 0, role: 'application', 'aria-label': 'แผนผังมหาวิทยาลัย ใช้ปุ่มลูกศรเพื่อเลื่อน บวกและลบเพื่อซูม หรือเปิดรายการอาคารที่ปุ่มมุมขวาบน' }) as SVGSVGElement;
   host.appendChild(svg);
   draw();
   resize();
@@ -57,7 +57,7 @@ function draw() {
   const g = (id: string) => el('g', { id }, svg);
   const ground = g('m-ground');
   el('rect', { x: -900, y: -700, width: 2500, height: 3500, class: 'm-out' }, ground);
-  el('rect', { x: 55, y: 215, width: 565, height: 1890, class: 'm-campus' }, ground);
+  el('rect', { x: 42, y: 215, width: 578, height: 1890, class: 'm-campus' }, ground);
   el('rect', { x: -900, y: 137, width: 2500, height: 78, class: 'm-hwy' }, ground);
   for (const p of MAP.field) el('polygon', { points: pts(p), class: 'm-field' }, ground);
   for (const p of MAP.garden) el('polygon', { points: pts(p), class: 'm-garden' }, ground);
@@ -75,27 +75,31 @@ function draw() {
   const deco = el('g', { class: 'm-deco' }, ground), D = MAP.deco;
   for (const [x, y, rx, ry] of D.island) el('ellipse', { cx: x, cy: y, rx, ry, class: 'm-garden' }, deco);
   for (const [x, y] of D.fountains) for (const r of [5, 2]) el('circle', { cx: x, cy: y, r, class: 'm-fount' }, deco);
+  for (const [x, y, w, hh] of D.decks) el('rect', { x, y, width: w, height: hh, class: 'm-deck' }, deco);
   for (const [x, y, w, hh] of D.sheds) el('rect', { x, y, width: w, height: hh, rx: 1, class: 'm-shed' }, deco);
   for (const [x, y, r] of D.pavilions) el('circle', { cx: x, cy: y, r, class: 'm-pav' }, deco);
   el('circle', { cx: D.waterTower[0], cy: D.waterTower[1], r: 5, class: 'm-tower' }, deco);
 
+  const text = g('m-text');
+  for (const [x, y, t] of [[330, 194, 'ถนนพหลโยธิน'], [355, 233, 'ออก'], [431, 233, 'เข้า'], [345, 1391, 'คลอง']] as [number, number, string][]) el('text', { x, y, class: t.length < 5 ? 'minor' : '' }, text).textContent = t;
+
   const zones = g('m-zones');
   for (const z of [1, 2, 3] as ZoneNum[]) {
     const [a, b] = ZONE_SPAN[z];
-    el('rect', { x: 55, y: Math.max(a, 215), width: 565, height: b - Math.max(a, 215), class: `m-zone z${z}` }, zones);
+    el('rect', { x: 42, y: Math.max(a, 215), width: 578, height: b - Math.max(a, 215), class: `m-zone z${z}` }, zones);
   }
-  for (const y of ZONE_Y) el('line', { x1: 40, x2: 635, y1: y, y2: y, class: 'm-zline' }, zones);
+  for (const y of ZONE_Y) el('line', { x1: 30, x2: 635, y1: y, y2: y, class: 'm-zline' }, zones);
 
   // ต้นไม้: path เดียว (เบากว่า circle 1,000 กว่าวง)
   const trees = g('m-trees');
-  const d = MAP.trees.map(([x, y, s]) => { const r = 2.6 * s; return `M${x - r},${y}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`; }).join('');
+  const d = MAP.trees.map(([x, y, s]) => { const r = 3.9 * s; return `M${x - r},${y}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`; }).join('');
   el('path', { d, class: 'm-tree' }, trees);
 
   // เงาตามความสูงจริง (จำนวนชั้น) แยกชั้นไว้ใต้อาคารทุกหลัง
   const rot = (r: Rect): Record<string, string> => (r[5] ? { transform: `rotate(${r[5]} ${r[0] + r[2] / 2} ${r[1] + r[3] / 2})` } : {});
   const sh = g('m-shadow');
   for (const b of BLDGS) for (const r of b.rects) {
-    const hgt = Math.min(12, (r[4] || b.floors) * 0.95), q = el('g', { transform: `translate(${hgt * 0.62} ${hgt})` }, sh);
+    const hgt = Math.min(12, (r[4] || b.floors) * 0.95), q = el('g', { transform: `translate(${-hgt * 0.62} ${hgt})` }, sh);
     el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], rx: 1.2, ...rot(r) }, q);
   }
   const blds = g('m-blds');
@@ -220,6 +224,12 @@ function bindInput() {
   };
   svg.addEventListener('pointerup', end);
   svg.addEventListener('pointercancel', end);
+  svg.addEventListener('keydown', (e) => {
+    const mv = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.key];
+    if (mv) { e.preventDefault(); animateTo({ x: view.x + (mv[0] * 90) / view.s, y: view.y + (mv[1] * 90) / view.s, s: view.s }, 160); }
+    else if (e.key === '+' || e.key === '=') zoomBy(1.4);
+    else if (e.key === '-') zoomBy(1 / 1.4);
+  });
   svg.addEventListener('wheel', (e) => {
     e.preventDefault();
     const p = local(e);
@@ -241,6 +251,12 @@ function viewFor(x: number, y: number, s: number) {
   return { x: x - (sx - W / 2) / s, y: y - (sy - H / 2) / s, s };
 }
 
+/** ปุ่มซูมและแป้นพิมพ์: ซูมรอบกลางพื้นที่ที่มองเห็น */
+export function zoomBy(k: number) {
+  const i = insets(), sx = i.left + (W - i.left - i.right) / 2, sy = i.top + (H - i.top - i.bottom) / 2, w = toWorld(sx, sy);
+  animateTo(viewFor(w.x, w.y, Math.min(8, Math.max(minScale(), view.s * k))), 220);
+}
+
 export function flyTo(b: Bld) {
   const i = insets();
   const aw = W - i.left - i.right, ah = H - i.top - i.bottom;
@@ -251,8 +267,8 @@ export function flyTo(b: Bld) {
 function zoneView(z: ZoneNum) {
   const [a, b] = ZONE_SPAN[z];
   const i = insets();
-  const s = Math.min((W - i.left - i.right) / 580, (H - i.top - i.bottom) / (b - a + 40));
-  return viewFor(337, ZONE_CENTER[z], s);
+  const s = Math.min((W - i.left - i.right) / 596, (H - i.top - i.bottom) / (b - a + 40));
+  return viewFor(331, ZONE_CENTER[z], s);
 }
 export const goZone = (z: ZoneNum) => animateTo(zoneView(z));
 
@@ -301,6 +317,7 @@ function loop(now: number) {
   if (!dirty) return;
   dirty = false;
   svg.setAttribute('viewBox', `${view.x - W / 2 / view.s} ${view.y - H / 2 / view.s} ${W / view.s} ${H / view.s}`);
+  svg.classList.toggle('far', view.s < 1);
   placeTags();
   onView?.();
 }
@@ -315,7 +332,7 @@ function placeTags() {
     const p = toScreen(b.cx, b.cy - b.h / 2);
     const isSel = selected === b;
     const show = (layers.labels && layers.buildings && (!only || b.cat === only)) || isSel;
-    const wpx = near || isSel ? 30 + short(b.name).length * 6.2 : 34;
+    const wpx = near || isSel ? 30 + short(b.name).length * 6.2 : 30 + b.code.length * 7;
     const box: [number, number, number, number] = [p.x - wpx / 2, p.y - 30, p.x + wpx / 2, p.y - 6];
     const off = p.x < -60 || p.x > W + 60 || p.y < -20 || p.y > H + 40;
     const hit = !isSel && boxes.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]);

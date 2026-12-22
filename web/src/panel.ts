@@ -60,6 +60,7 @@ export function toast(t: string) {
 export function closePanel() {
   current = null;
   $('panel').classList.remove('open');
+  ($('panel') as HTMLElement).inert = true;
   document.body.classList.remove('focus');
 }
 
@@ -81,7 +82,7 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
   current = b;
   const z = ZONES[b.zone];
   $('pCode').textContent = b.code;
-  $('pZone').textContent = `ZONE 0${b.zone} · ${z.short}`;
+  $('pZone').textContent = `โซน ${b.zone} · ${z.short}`;
   $('pName').textContent = b.name;
   const verified = !!b.sheet?.verified;
   $('pChips').innerHTML =
@@ -124,6 +125,7 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
     const c = $('pSvc').querySelector('.sc.hl') as HTMLElement | null;
     if (c) pb.scrollTo({ top: c.offsetTop - pb.offsetTop - 90, behavior: 'smooth' });
   }, 450);
+  ($('panel') as HTMLElement).inert = false;
   $('panel').classList.add('open');
   document.body.classList.add('focus');
 }
@@ -173,15 +175,15 @@ function renderRooms(b: Bld, floor: number | null) {
     for (const r of rs) types.set(r.type ?? 'ไม่ทราบประเภท', (types.get(r.type ?? 'ไม่ทราบประเภท') ?? 0) + 1);
     const sum = [...types].map(([t, c]) => `${t} ${c}`).join(' · ');
     const pend = rs.some((r) => !r.verified && !roomSources(r).includes('sheet'));
-    return `<div class="frow${f && f === floor ? ' on' : ''}" data-f="${f}"><span class="f">${roomFloor(f)}</span><span class="r">${esc(ranges(rs))}</span>` +
-      `<span class="nm">${esc(sum)}${pend ? ' ' + PENDING : ''}</span></div>`;
+    return `<button class="frow${f && f === floor ? ' on' : ''}" data-f="${f}" aria-pressed="${!!f && f === floor}"><span class="f">${roomFloor(f)}</span><span class="r">${esc(ranges(rs))}</span>` +
+      `<span class="nm">${esc(sum)}${pend ? ' ' + PENDING : ''}</span></button>`;
   }).join('') + '</div>' +
     (b.rooms.some((r) => roomSources(r).includes('vrooms')) ? `<p class="srcnote">ห้องส่วนใหญ่จากระบบจองห้อง V Rooms ของมหาวิทยาลัย (${esc(VROOMS_DATE)}) · ห้องที่ยกเลิกในระบบไม่แสดง</p>` : '');
   el.querySelectorAll<HTMLElement>('.frow').forEach((row) => (row.onclick = () => {
     const f = Number(row.dataset.f);
     const on = !row.classList.contains('on');
-    el.querySelectorAll('.frow').forEach((x) => x.classList.remove('on'));
-    if (on) row.classList.add('on');
+    el.querySelectorAll('.frow').forEach((x) => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+    if (on) { row.classList.add('on'); row.setAttribute('aria-pressed', 'true'); }
     h.onFloor(b, on && f ? f : null);
   }));
 }
@@ -224,20 +226,20 @@ function renderSvc(b: Bld, openF: number | null | undefined, hlKey?: string) {
   if (W) for (const [f, us] of Object.entries(W.floors)) slot(Number(f)).web.push(...us);
   if (!floors.size) { $('pSvc').innerHTML = ''; return; }
   const fs = [...floors.keys()].sort((x, y) => (y || -1) - (x || -1));
-  $('pSvc').innerHTML = `<div class="sec" style="margin-top:0"><h4><span>บริการในอาคาร · แยกตามชั้น</span><span>DIRECTORY</span></h4><div class="svc">` +
+  $('pSvc').innerHTML = `<div class="sec" style="margin-top:0"><h4>บริการในอาคาร แยกตามชั้น</h4><div class="svc">` +
     fs.map((f) => {
       const { sheet, web } = floors.get(f)!;
       const open = openF !== undefined && openF !== null ? f === openF : fs.length === 1;
       const names = [...sheet.map((s) => s.unit), ...web.map((u) => u.n)];
-      return `<div class="sf${open ? ' open' : ''}" data-f="${f}"><button class="sfh"><span class="fl">${floorLabel(f)}</span>` +
+      return `<div class="sf${open ? ' open' : ''}" data-f="${f}"><button class="sfh" aria-expanded="${open}"><span class="fl">${floorLabel(f)}</span>` +
         `<span class="nm">${names.map(esc).join(' · ')}</span><span class="ch">›</span></button>` +
         `<div class="sfb">${sheet.map(sheetCard).join('')}${web.map((u) => webCard(u, u.k === hlKey)).join('')}</div></div>`;
     }).join('') +
-    `</div>${W ? '<div class="todo" style="margin-top:8px">ข้อมูลที่ติดป้าย "รอตรวจสอบ" มาจากเว็บไซต์มหาวิทยาลัย ควรโทรยืนยันก่อนเดินทาง</div>' : ''}</div>`;
+    `</div>${W ? '<div class="todo" style="margin-top:8px">ข้อมูลที่ติดป้าย "รอตรวจสอบ" ทีมยังไม่ได้ไปดูหน้างาน ควรโทรยืนยันก่อนเดินทาง</div>' : ''}</div>`;
   $('pSvc').querySelectorAll<HTMLElement>('.sf').forEach((row) => ((row.querySelector('.sfh') as HTMLElement).onclick = () => {
     const f = Number(row.dataset.f), was = row.classList.contains('open');
-    $('pSvc').querySelectorAll('.sf').forEach((x) => x.classList.remove('open'));
-    if (!was) row.classList.add('open');
+    $('pSvc').querySelectorAll('.sf').forEach((x) => { x.classList.remove('open'); x.querySelector('.sfh')!.setAttribute('aria-expanded', 'false'); });
+    if (!was) { row.classList.add('open'); row.querySelector('.sfh')!.setAttribute('aria-expanded', 'true'); }
     h.onFloor(b, !was && f ? f : null);
   }));
 }

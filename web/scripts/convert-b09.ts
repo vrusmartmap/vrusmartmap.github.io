@@ -49,7 +49,7 @@ for (const mesh of root.listMeshes()) for (const q of mesh.listPrimitives()) {
   if (zMax <= 0.35) for (let i = 0; i < a.getCount(); i++) { const [x, y, z] = a.getElement(i, [] as number[]); a.setElement(i, [x, y, z + 0.08]); }
 }
 
-// หมุนด้านหน้า (+Z) ไปทาง -X (ทิศตะวันตกบนแผนผัง — ยังเป็นสมมติฐาน) แล้ววาง origin กลางกรอบ
+// หมุนด้านหน้า (+Z) ไปทาง -X (ซ้ายของแผนผัง = ทิศเหนือ — ยังเป็นสมมติฐาน) แล้ววาง origin กลางกรอบ
 const seen = new Set<Accessor>();
 const each = (semantic: string, fn: (v: number[]) => number[]) => {
   for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) {

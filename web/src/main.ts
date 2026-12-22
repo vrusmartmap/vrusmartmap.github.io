@@ -3,7 +3,7 @@ import './app.css';
 import { BLDGS, byCode, byNum, findBuilding, findRoomExact, findRooms, type Bld } from './catalog.ts';
 import { CATS, ZONES, type CatKey, type ZoneNum } from './data/services.ts';
 import { closePanel, esc, initPanel, openPanel, panelBuilding, toast, type PanelOpt } from './panel.ts';
-import { flyTo, goZone, initMap, onViewChange, setCategory, setLayer, setSelected, zoneAtView, type LayerName } from './map2d.ts';
+import { flyTo, goZone, initMap, onViewChange, zoomBy, setCategory, setLayer, setSelected, zoneAtView, type LayerName } from './map2d.ts';
 import { popularTasks, search, type Hit } from './search.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -68,9 +68,10 @@ $('tView').onclick = () => setView(!is3d);
 $('pView').onclick = () => setView(!is3d);
 
 // ---------- เลือกอาคาร ----------
+const list = $('list') as HTMLDialogElement;
 function select(b: Bld, opt: PanelOpt = {}) {
   closeResults();
-  $('list').classList.remove('on');
+  list.close();
   setSelected(b);
   openPanel(b, opt);
   curFloor = opt.room?.floor ?? opt.task?.f ?? opt.floor ?? null;
@@ -125,13 +126,14 @@ initPanel({
 /** พื้นที่ที่แถบค้นหาและ panel บังอยู่ (px) — ใช้วางอาคารที่เลือกให้อยู่ในช่องที่มองเห็น ทั้ง 2D และ 3D */
 function panelInsets() {
   const top = $('top').getBoundingClientRect().bottom + 8;
-  const open = !!panelBuilding();
+  const open = !!panelBuilding(), home = $('home');
   const p = $('panel');
   return {
     top,
-    left: 0,
-    right: open && !isMobile() ? p.offsetWidth + 24 : 0,
-    bottom: open && isMobile() ? p.offsetHeight : 0,
+    // แถบหน้าแรกบังแผนที่ซ้ายมือ (คอม) / ด้านล่าง (มือถือ)
+    left: !open && !is3d && !isMobile() ? home.offsetWidth + 24 : 0,
+    right: isMobile() ? 0 : open ? p.offsetWidth + 24 : is3d ? 0 : 64,
+    bottom: !isMobile() ? 0 : open ? p.offsetHeight : is3d ? 0 : home.offsetHeight,
   };
 }
 initMap($('map2d'), $('tags2d'), { onPick: (b) => select(b), onEmpty: () => { closeResults(); } }, panelInsets);
@@ -143,8 +145,10 @@ onViewChange(() => {
   const z = zoneAtView();
   if (z === curZone) return;
   curZone = z;
-  document.querySelectorAll<HTMLElement>('.zbtn').forEach((b) => b.classList.toggle('on', Number(b.dataset.z) === z));
+  document.querySelectorAll<HTMLElement>('.zbtn').forEach((b) => { const on = Number(b.dataset.z) === z; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
 });
+$('zIn').onclick = () => zoomBy(1.5);
+$('zOut').onclick = () => zoomBy(1 / 1.5);
 document.querySelectorAll<HTMLElement>('.zbtn').forEach((btn) => (btn.onclick = () => {
   const z = Number(btn.dataset.z) as ZoneNum;
   if (is3d && scene3d) scene3d.goZone(z); else goZone(z);
@@ -158,12 +162,13 @@ const IC = {
   bld: '<svg viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg>',
   task: '<svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>',
 };
-const closeResults = () => res.classList.remove('on');
+const closeResults = () => { res.classList.remove('on'); q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); };
+const openResults = () => { res.classList.add('on'); q.setAttribute('aria-expanded', 'true'); };
 
 function quickTasks() {
   hits = popularTasks();
-  res.innerHTML = `<div class="rh">ทำเรื่องอะไร? · งานยอดฮิต</div><div class="qt">${hits.map((h, i) => `<button data-i="${i}">${esc(h.type === 'task' ? h.t.l : '')}</button>`).join('')}</div>`;
-  res.classList.add('on');
+  res.innerHTML = `<div class="rh">เรื่องที่ทำบ่อย</div><div class="qt">${hits.map((h, i) => `<button data-i="${i}">${esc(h.type === 'task' ? h.t.l : '')}</button>`).join('')}</div>`;
+  openResults();
   res.querySelectorAll<HTMLElement>('.qt button').forEach((btn) => (btn.onclick = () => { q.blur(); pick(hits[Number(btn.dataset.i)]); }));
 }
 function doSearch() {
@@ -176,14 +181,15 @@ function renderRes() {
   let html = '', last = '';
   hits.forEach((h, i) => {
     const T = h.type;
-    if (T !== last) { html += `<div class="rh">${T === 'room' ? 'ห้อง · ROOM' : T === 'task' ? 'บริการ · ทำเรื่องอะไร' : 'อาคาร · BUILDING'}</div>`; last = T; }
-    const bn = `${h.b.code} ${esc(h.b.name)}`, a = i === act ? ' act' : '';
-    if (h.type === 'task') html += `<div class="res task${a}" data-i="${i}"><span class="ico">${IC.task}</span><span>${esc(h.t.l)}<span class="sub">${esc(h.t.u?.n ?? '')} · ${h.t.f ? 'ชั้น ' + h.t.f : 'ไม่ระบุชั้น'} · ${bn}</span></span></div>`;
-    else if (h.type === 'room') html += `<div class="res room${a}" data-i="${i}"><span class="ico">${IC.room}</span><span>ห้อง <b class="mono">${esc(h.r.roomNumber)}</b> · ${h.r.floor ? 'ชั้น ' + h.r.floor : 'ชั้นรอตรวจ'}${h.r.inferred || !h.r.room?.verified ? ' <span class="pend">รอตรวจสอบ</span>' : ''}<span class="sub">${h.r.room?.note ? esc(h.r.room.note.replace(/^รหัสในระบบจองห้อง[^·]*· /, '').slice(0, 48)) + ' · ' : ''}${bn} · ${ZONES[h.b.zone].short}</span></span></div>`;
-    else html += `<div class="res${a}" data-i="${i}"><span class="ico">${IC.bld}</span><span class="n">${h.b.code}</span>${esc(h.b.name)}<span class="z">${ZONES[h.b.zone].short}</span></div>`;
+    if (T !== last) { html += `<div class="rh">${T === 'room' ? 'ห้อง' : T === 'task' ? 'บริการ' : 'อาคาร'}</div>`; last = T; }
+    const bn = `${h.b.code} ${esc(h.b.name)}`, a = i === act ? ' act' : '', at = `id="res${i}" role="option" aria-selected="${i === act}" tabindex="-1" data-i="${i}"`;
+    if (h.type === 'task') html += `<button class="res task${a}" ${at}><span class="ico">${IC.task}</span><span>${esc(h.t.l)}<span class="sub">${esc(h.t.u?.n ?? '')} · ${h.t.f ? 'ชั้น ' + h.t.f : 'ไม่ระบุชั้น'} · ${bn}</span></span></button>`;
+    else if (h.type === 'room') html += `<button class="res room${a}" ${at}><span class="ico">${IC.room}</span><span>ห้อง <b class="mono">${esc(h.r.roomNumber)}</b> · ${h.r.floor ? 'ชั้น ' + h.r.floor : 'ชั้นรอตรวจ'}${h.r.inferred || !h.r.room?.verified ? ' <span class="pend">รอตรวจสอบ</span>' : ''}<span class="sub">${h.r.room?.note ? esc(h.r.room.note.replace(/^รหัสในระบบจองห้อง[^·]*· /, '').slice(0, 48)) + ' · ' : ''}${bn} · ${ZONES[h.b.zone].short}</span></span></button>`;
+    else html += `<button class="res${a}" ${at}><span class="ico">${IC.bld}</span><span class="n">${h.b.code}</span>${esc(h.b.name)}<span class="z">${ZONES[h.b.zone].short}</span></button>`;
   });
   res.innerHTML = html || '<div class="res empty">ไม่พบ — ลองพิมพ์สิ่งที่จะไปทำ เช่น จ่ายค่าเทอม, กยศ, ปริ้นงาน หรือเลขห้อง เช่น 15-409</div>';
-  res.classList.add('on');
+  openResults();
+  if (hits[act]) { q.setAttribute('aria-activedescendant', 'res' + act); $('res' + act).scrollIntoView({ block: 'nearest' }); } else q.removeAttribute('aria-activedescendant');
   res.querySelectorAll<HTMLElement>('.res[data-i]').forEach((el) => (el.onclick = () => { pick(hits[Number(el.dataset.i)]); q.blur(); }));
 }
 function pick(h?: Hit) {
@@ -204,7 +210,7 @@ document.addEventListener('pointerdown', (e) => { if (!(e.target as Element).clo
 addEventListener('keydown', (e) => {
   if (e.target === q) return;
   if (e.key === '/') { e.preventDefault(); q.focus(); }
-  else if (e.key === 'Escape') { $('list').classList.remove('on'); deselect(); }
+  else if (e.key === 'Escape') { if (list.open) return; if (layersEl.classList.contains('on')) { showLayers(false); $('tLayers').focus(); return; } deselect(); }
 });
 
 // ---------- แผงชั้นข้อมูล ----------
@@ -221,12 +227,12 @@ layersEl.querySelectorAll<HTMLInputElement>('input[data-layer]').forEach((inp) =
 }));
 
 // ---------- รายการอาคาร ----------
-$('tList').onclick = () => $('list').classList.add('on');
-$('lClose').onclick = () => $('list').classList.remove('on');
-$('list').addEventListener('click', (e) => { if ((e.target as Element).id === 'list') $('list').classList.remove('on'); });
+$('tList').onclick = () => list.showModal();
+$('lClose').onclick = () => list.close();
+list.addEventListener('click', (e) => { if (e.target === list) list.close(); });
 $('listBody').innerHTML = ([1, 2, 3] as ZoneNum[]).map((z) =>
-  `<div class="zone-h">ZONE 0${z} · ${ZONES[z].name}</div>` +
-  BLDGS.filter((b) => b.zone === z).map((b) => `<div class="li" data-n="${b.num}"><span class="n">${b.code}</span><span class="d" style="background:${CATS[b.cat].c}"></span>${esc(b.name)}</div>`).join('')).join('');
+  `<div class="zone-h">โซน ${z} · ${ZONES[z].name}</div>` +
+  BLDGS.filter((b) => b.zone === z).map((b) => `<button class="li" data-n="${b.num}"><span class="n">${b.code}</span><span class="d" style="background:${CATS[b.cat].c}"></span>${esc(b.name)}</button>`).join('')).join('');
 $('listBody').querySelectorAll<HTMLElement>('.li').forEach((el) => (el.onclick = () => select(byNum.get(Number(el.dataset.n))!)));
 
 // ---------- แถบหน้าแรก: เรื่องที่ทำบ่อย + กรองตามหมวด ----------
@@ -240,9 +246,13 @@ $('listBody').querySelectorAll<HTMLElement>('.li').forEach((el) => (el.onclick =
     const on = b.getAttribute('aria-pressed') !== 'true';
     $('hCats').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
     b.setAttribute('aria-pressed', String(on));
+    toast(on ? `แสดงเฉพาะ${CATS[b.dataset.c as CatKey].name}` : 'แสดงทุกหมวด');
     setCategory(on ? (b.dataset.c as CatKey) : null);
   }));
 }
+
+// มือถือ: ปุ่มประเมินอยู่หน้าแถวหมวด แถบหน้าแรกจึงเหลือ 2 แถว ไม่บังแผนที่
+if (isMobile()) $('hCats').prepend($('hMore').querySelector('.rate')!);
 
 $('hShare').onclick = async () => {
   const url = location.origin + location.pathname;

@@ -24,7 +24,7 @@ export interface PlanMap {
   /** [กว้าง, จุด, 1 = รอทีมยืนยันแนว] */ roads: [number, Pt[], number?][]; water: Pt[][]; forest: Pt[][]; parking: Pt[][]; field: Pt[][]; garden: Pt[][];
   courts: [number, number, number, number][]; trees: [number, number, number][];
   stadium: { cx: number; cy: number; L: number; W: number };
-  deco: { fountains: Pt[]; island: [number, number, number, number][]; waterTower: Pt; pavilions: [number, number, number][]; sheds: [number, number, number, number, string][] };
+  deco: { fountains: Pt[]; island: [number, number, number, number][]; waterTower: Pt; pavilions: [number, number, number][]; sheds: [number, number, number, number, string][]; decks: [number, number, number, number][] };
 }
 
 export interface Photo { src: string; caption: string }
@@ -117,7 +117,8 @@ export const FLOORS_RAISED: { code: string; from: number; to: number }[] = [];
 export const BLDGS: Bld[] = (plan as unknown as { B: PlanRow[] }).B.map(([num, planName, cat, floors, rects, kind, look]) => {
   const code = codeOf(num);
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const [x, y, w, h, , rot] of rects) {
+  // บ้านพักกระจายทั่วหลังมอ: กรอบป้ายชื่อใช้กลุ่มใหญ่ด้านล่างสุด (ตรงกับ scripts/lib/official.ts)
+  for (const [x, y, w, h, , rot] of kind === 'houses' ? rects.filter((r) => r[1] > 1985 && r[0] > 355 && r[0] < 580) : rects) {
     // กรอบที่หมุนใช้ด้านยาวสุดเป็นกรอบ (ประมาณ ให้เหมือนฉาก 3D)
     const r = rot ? Math.max(w, h) / 2 : 0;
     const cx = x + w / 2, cy = y + h / 2;

@@ -5,8 +5,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BLDGS, byCode } from '../src/catalog.ts';
-import { GUESS_FLOORS } from './lib/aerial.ts';
+import { BLDGS, MAP, byCode } from '../src/catalog.ts';
+import { GUESS_FLOORS, TREE_GAP } from './lib/aerial.ts';
 import { TASKS } from '../src/data/services.ts';
 import { FLOORS_RAISED, roomSources } from '../src/catalog.ts';
 
@@ -59,6 +59,15 @@ for (const b of BLDGS) {
     const w = Math.min(p[0] + p[2], q[0] + q[2]) - Math.max(p[0], q[0]), h = Math.min(p[1] + p[3], q[1] + q[3]) - Math.max(p[1], q[1]);
     if (w > 3 && h > 3) warn(`${b.code} กับ ${o.code} ทับกัน ${w.toFixed(0)}×${h.toFixed(0)} pt`);
   }
+}
+
+// 5) ต้นไม้: ห้ามติดกันเกินไป (ลำต้นห่างอย่างน้อย TREE_GAP) และห้ามอยู่บนอาคาร
+{
+  const T = MAP.trees; let close = 0, onB = 0;
+  for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) if (Math.hypot(T[i][0] - T[j][0], T[i][1] - T[j][1]) < TREE_GAP - 0.2) close++;
+  for (const [x, y] of T) if (BLDGS.some((b) => b.rects.some((r) => !r[5] && x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]))) onB++;
+  if (close) err(`ต้นไม้ ${close} คู่ห่างกันไม่ถึง ${TREE_GAP} pt`);
+  if (onB) err(`ต้นไม้ ${onB} ต้นอยู่บนอาคาร`);
 }
 
 const bySrc = { sheet: 0, field: 0, vrooms: 0, both: 0 };
