@@ -40,7 +40,7 @@ export function initPanel(handlers: Handlers) {
   $('pCopy').onclick = async () => {
     if (!current) return;
     const url = linkFor(current);
-    try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์ตรงแล้ว'); } catch { toast(url); }
+    try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์เรียบร้อยแล้ว'); } catch { toast(url); }
   };
 }
 const step = (d: number) => {
@@ -68,29 +68,29 @@ export function closePanel() {
 }
 
 const floorLabel = (f: number | null | undefined) => (f ? 'ชั้น ' + f : 'ไม่ระบุชั้น');
-const roomFloor = (f: number) => (f ? 'ชั้น ' + f : 'ชั้นรอตรวจ');
+const roomFloor = (f: number) => (f ? 'ชั้น ' + f : 'ไม่ระบุชั้น');
 
 /** บอกที่มาของข้อมูลห้องตรง ๆ ให้ผู้ใช้รู้ว่าเชื่อได้แค่ไหน */
 function roomSrcLabel(room: Room | null): string {
   if (!room) return '';
   const src = roomSources(room);
-  if (src.includes('sheet') || room.verified) return 'ตรวจหน้างานแล้ว';
-  const fl = room.floorInferred ? ' · ชั้นอ่านจากเลขห้อง' : '';
+  if (src.includes('sheet') || room.verified) return 'ตรวจสอบแล้ว';
+  const fl = room.floorInferred ? ' · ชั้นอนุมานจากเลขห้อง' : '';
   if (src.includes('field') && src.includes('vrooms')) return 'ป้ายหน้าห้องตรงกับระบบจองห้องของมหาวิทยาลัย (V Rooms)';
-  if (src.includes('vrooms')) return 'จากระบบจองห้องของมหาวิทยาลัย (V Rooms) · ยังไม่ตรวจหน้างาน' + fl;
-  return 'จากรูปป้ายหน้าห้องที่ทีมถ่าย · รอตรวจในชีต';
+  if (src.includes('vrooms')) return 'จากระบบจองห้องของมหาวิทยาลัย (V Rooms) · รอตรวจสอบ' + fl;
+  return 'จากภาพถ่ายป้ายหน้าห้องของคณะผู้จัดทำ · รอตรวจสอบ';
 }
 
 export function openPanel(b: Bld, opt: PanelOpt = {}) {
   current = b;
   const z = ZONES[b.zone];
   $('pCode').textContent = b.code;
-  $('pZone').textContent = `โซน ${b.zone} · ${z.short}`;
+  $('pZone').textContent = `โซน ${b.zone} · ${z.name}`;
   $('pName').textContent = b.name;
   const verified = !!b.sheet?.verified;
   $('pChips').innerHTML =
     `<span class="pc" style="--c:${CATS[b.cat].c}"><i></i>${esc(CATS[b.cat].name)}</span>` +
-    (verified ? '<span class="pc ok">ตรวจหน้างานแล้ว</span>' : '<span class="pc warn">รอตรวจสอบ</span>') +
+    (verified ? '<span class="pc ok">ตรวจสอบแล้ว</span>' : '<span class="pc warn">รอตรวจสอบ</span>') +
     (b.note ? `<span class="pc warn">${esc(b.note)}</span>` : '');
 
   // การ์ดผลค้นหา
@@ -98,11 +98,11 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
   $('pRoom').innerHTML = r
     ? `<div class="roomcard"><small>ห้องที่ค้นหา</small><b>${esc(r.roomNumber)}</b><span class="fl">${roomFloor(r.floor)}</span>` +
       (r.room?.note ? `<p class="rn">${esc(r.room.note)}${r.room.capacity ? ` · ความจุ ${esc(r.room.capacity)} คน` : ''}</p>` : '') +
-      `<p>อยู่ที่ ${esc(b.name)} · ${z.short}<br>เข้าทางหลักของอาคาร แล้ว${r.floor ? `${b.sheet?.lift === true ? 'ขึ้นลิฟต์หรือบันได' : b.sheet?.lift === false ? 'ขึ้นบันได' : 'ขึ้น'}ไปชั้น ${r.floor}` : 'ถามเจ้าหน้าที่ประจำอาคาร (ยังไม่ทราบชั้น)'}</p>` +
+      `<p>${esc(b.name)} · ${z.short}<br>${r.floor ? `เข้าทางประตูหลักของอาคาร แล้ว${b.sheet?.lift === true ? 'ใช้ลิฟต์หรือบันได' : b.sheet?.lift === false ? 'ใช้บันได' : ''}ขึ้นไปยังชั้น ${r.floor}` : 'ไม่ทราบชั้นที่ตั้ง โปรดสอบถามเจ้าหน้าที่ประจำอาคาร'}</p>` +
       `<span class="sample">${r.inferred ? 'อนุมานจากรูปแบบเลขห้อง · รอตรวจสอบ' : roomSrcLabel(r.room)}</span></div>`
     : t
-      ? `<div class="taskcard"><small>งานที่ค้นหา</small><b>${esc(t.l)}</b><span class="fl">${floorLabel(t.f)}</span>` +
-        `<p>ไปที่ <strong>${esc(t.u?.n ?? '')}</strong><br>${esc(b.name)} · ${z.short}</p><span class="sample">${t.u?.st === 'gmap' ? 'ตำแหน่งจาก Google Maps' : 'จากเว็บไซต์มหาวิทยาลัย'} · รอตรวจสอบ</span></div>`
+      ? `<div class="taskcard"><small>บริการที่ค้นหา</small><b>${esc(t.l)}</b><span class="fl">${floorLabel(t.f)}</span>` +
+        `<p>ติดต่อที่ <strong>${esc(t.u?.n ?? '')}</strong><br>${esc(b.name)} · ${z.short}</p><span class="sample">${t.u?.st === 'gmap' ? 'ตำแหน่งจาก Google Maps' : 'จากเว็บไซต์มหาวิทยาลัย'} · รอตรวจสอบ</span></div>`
       : '';
 
   const photo = b.sheet?.photo;
@@ -115,7 +115,7 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
     }).join('')
     : photo
     ? `<img src="${esc(import.meta.env.BASE_URL + photo)}" alt="${esc(b.name)}" loading="lazy" decoding="async">`
-    : `${heroSvg(b, isNight())}<span class="pcap">ภาพวาดจากขนาดและ${b.look ? 'สีจริง' : 'ตำแหน่งจริง'} · ไม่ใช่ภาพถ่าย</span>`;
+    : `${heroSvg(b, isNight())}<span class="pcap">ภาพจำลองตามขนาดและ${b.look ? 'สีจริง' : 'ตำแหน่งจริง'} · ไม่ใช่ภาพถ่าย</span>`;
 
   renderGrid(b);
   const hl = opt.floor ?? r?.floor ?? t?.f ?? null;
@@ -139,12 +139,12 @@ function renderGrid(b: Bld) {
   const fl = b.kind === 'monument' ? '—' : b.kind === 'houses' ? '1–2' : String(b.floors);
   // แสดงเฉพาะช่องที่มีข้อมูล ที่เหลือสรุปบรรทัดเดียว
   const all: [string, string | null, string?][] = [
-    ['จำนวนชั้น', fl, s?.verified ? '' : ' <em>(นับจากภาพ)</em>'], ['ห้องที่มีข้อมูล', b.rooms.length ? `${b.rooms.length} ห้อง` : null],
-    ['เวลาเปิด–ปิด', s?.hours ?? null], ['ลิฟต์', yn(s?.lift)], ['ทางลาด', yn(s?.ramp)], ['ห้องน้ำผู้พิการ', s?.accessibleWc ? 'ชั้น ' + s.accessibleWc : null],
+    ['จำนวนชั้น', fl, s?.verified ? '' : ' <em>(ประมาณจากภาพถ่าย)</em>'], ['ห้องที่มีข้อมูล', b.rooms.length ? `${b.rooms.length} ห้อง` : null],
+    ['เวลาเปิด–ปิด', s?.hours ?? null], ['ลิฟต์', yn(s?.lift)], ['ทางลาด', yn(s?.ramp)], ['ห้องน้ำสำหรับคนพิการ', s?.accessibleWc ? 'ชั้น ' + s.accessibleWc : null],
   ];
   const known = all.filter((c) => c[1]), miss = all.slice(2).filter((c) => !c[1]).map((c) => c[0]);
   $('pGrid').innerHTML = known.map(([label, val, sub]) => `<div class="cell"><small>${label}</small><b>${esc(val)}${sub ?? ''}</b></div>`).join('') +
-    (miss.length ? `<div class="miss">รอสำรวจ: ${miss.join(' · ')}</div>` : '');
+    (miss.length ? `<div class="miss">ข้อมูลที่รอตรวจสอบ: ${miss.join(' · ')}</div>` : '');
 }
 
 /** ย่อเลขห้องที่ต่อกันเป็นช่วง เช่น 15-401, 15-402, 15-403 → 15-401–15-403 */
@@ -175,13 +175,13 @@ function renderRooms(b: Bld, floor: number | null) {
   el.innerHTML = '<div class="floors">' + order.map((f) => {
     const rs = byF.get(f)!;
     const types = new Map<string, number>();
-    for (const r of rs) types.set(r.type ?? 'ไม่ทราบประเภท', (types.get(r.type ?? 'ไม่ทราบประเภท') ?? 0) + 1);
+    for (const r of rs) { const k = r.type === 'แล็บ' ? 'ห้องปฏิบัติการ' : r.type ?? 'ไม่ระบุประเภท'; types.set(k, (types.get(k) ?? 0) + 1); };
     const sum = [...types].map(([t, c]) => `${t} ${c}`).join(' · ');
     const pend = rs.some((r) => !r.verified && !roomSources(r).includes('sheet'));
     return `<button class="frow${f && f === floor ? ' on' : ''}" data-f="${f}" aria-pressed="${!!f && f === floor}"><span class="f">${roomFloor(f)}</span><span class="r">${esc(ranges(rs))}</span>` +
       `<span class="nm">${esc(sum)}${pend ? ' ' + PENDING : ''}</span></button>`;
   }).join('') + '</div>' +
-    (b.rooms.some((r) => roomSources(r).includes('vrooms')) ? `<p class="srcnote">ห้องส่วนใหญ่จากระบบจองห้อง V Rooms ของมหาวิทยาลัย (${esc(VROOMS_DATE)}) · ห้องที่ยกเลิกในระบบไม่แสดง</p>` : '');
+    (b.rooms.some((r) => roomSources(r).includes('vrooms')) ? `<p class="srcnote">ข้อมูลห้องส่วนใหญ่อ้างอิงจากระบบจองห้อง V Rooms ของมหาวิทยาลัย (${esc(VROOMS_DATE)}) · ไม่รวมห้องที่ยกเลิกการใช้งานในระบบ</p>` : '');
   el.querySelectorAll<HTMLElement>('.frow').forEach((row) => (row.onclick = () => {
     const f = Number(row.dataset.f);
     const on = !row.classList.contains('on');
@@ -193,28 +193,28 @@ function renderRooms(b: Bld, floor: number | null) {
 
 function webCard(u: ServiceUnit, hl: boolean) {
   return `<div class="sc${hl ? ' hl' : ''}" data-k="${u.k}"><b>${esc(u.n)}</b>` +
-    (u.hot ? `<div class="hot">⏰ ${esc(u.hot)}</div>` : '') +
-    (u.t ? `<div class="lbl">ทำอะไรได้</div><div class="chips">${u.t.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : '') +
-    (u.d ? `<div class="lbl">เอกสาร / สิ่งที่ต้องเตรียม</div><ul class="docs">${u.d.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
-    (u.tip ? `<div class="tip">💡 ${esc(u.tip)}</div>` : '') +
+    (u.hot ? `<div class="hot"><b>กำหนดการ:</b> ${esc(u.hot)}</div>` : '') +
+    (u.t ? `<div class="lbl">บริการที่ให้</div><div class="chips">${u.t.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : '') +
+    (u.d ? `<div class="lbl">เอกสารที่ต้องเตรียม</div><ul class="docs">${u.d.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
+    (u.tip ? `<div class="tip"><b>ข้อแนะนำ:</b> ${esc(u.tip)}</div>` : '') +
     (u.room ? `<div class="room">ห้อง: ${esc(u.room)}</div>` : '') +
-    (u.ph ? `<div class="ph">☎ ${esc(u.ph)}</div>` : '') +
-    (u.note ? `<div class="note">⚠ ${esc(u.note)}</div>` : '') +
+    (u.ph ? `<div class="ph">โทรศัพท์ ${esc(u.ph)}</div>` : '') +
+    (u.note ? `<div class="note"><b>หมายเหตุ:</b> ${esc(u.note)}</div>` : '') +
     `<div class="src">${u.s.map((id) => `<a href="${SRC[id].u}" target="_blank" rel="noopener">${esc(SRC[id].t)} · ${esc(SRC[id].y)} ↗</a>`).join('')}` +
     `<span class="st ${u.st}">รอตรวจสอบ · ${STLABEL[u.st]}</span></div></div>`;
 }
 
 function sheetCard(s: FloorService) {
   return `<div class="sc"><b>${esc(s.unit)}</b>` +
-    (s.tasks.length ? `<div class="lbl">ทำอะไรได้</div><div class="chips">${s.tasks.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : '') +
-    (s.docs.length ? `<div class="lbl">เอกสาร / สิ่งที่ต้องเตรียม</div><ul class="docs">${s.docs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
-    (s.hours ? `<div class="ph">🕘 ${esc(s.hours)}</div>` : '') +
-    (s.queue ? `<div class="hot">คิวยาวช่วง: ${esc(s.queue)}</div>` : '') +
-    (s.online ? `<div class="tip">💻 ${esc(s.online)}</div>` : '') +
-    (s.tip ? `<div class="tip">💡 ${esc(s.tip)}</div>` : '') +
+    (s.tasks.length ? `<div class="lbl">บริการที่ให้</div><div class="chips">${s.tasks.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : '') +
+    (s.docs.length ? `<div class="lbl">เอกสารที่ต้องเตรียม</div><ul class="docs">${s.docs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
+    (s.hours ? `<div class="ph">เวลาทำการ ${esc(s.hours)}</div>` : '') +
+    (s.queue ? `<div class="hot"><b>ช่วงที่มีผู้ใช้บริการมาก:</b> ${esc(s.queue)}</div>` : '') +
+    (s.online ? `<div class="tip"><b>ช่องทางออนไลน์:</b> ${esc(s.online)}</div>` : '') +
+    (s.tip ? `<div class="tip"><b>ข้อแนะนำ:</b> ${esc(s.tip)}</div>` : '') +
     (s.room ? `<div class="room">ห้อง: ${esc(s.room)}</div>` : '') +
-    (s.phone ? `<div class="ph">☎ ${esc(s.phone)}</div>` : '') +
-    `<div class="src"><span class="st ${s.verified ? 'ok' : 'web'}">${s.verified ? 'ตรวจหน้างานแล้ว' : 'รอตรวจสอบ'}</span></div></div>`;
+    (s.phone ? `<div class="ph">โทรศัพท์ ${esc(s.phone)}</div>` : '') +
+    `<div class="src"><span class="st ${s.verified ? 'ok' : 'web'}">${s.verified ? 'ตรวจสอบแล้ว' : 'รอตรวจสอบ'}</span></div></div>`;
 }
 
 function renderSvc(b: Bld, openF: number | null | undefined, hlKey?: string) {
@@ -238,7 +238,7 @@ function renderSvc(b: Bld, openF: number | null | undefined, hlKey?: string) {
         `<span class="nm">${names.map(esc).join(' · ')}</span><span class="ch">›</span></button>` +
         `<div class="sfb">${sheet.map(sheetCard).join('')}${web.map((u) => webCard(u, u.k === hlKey)).join('')}</div></div>`;
     }).join('') +
-    `</div>${W ? '<div class="todo" style="margin-top:8px">ข้อมูลที่ติดป้าย "รอตรวจสอบ" ทีมยังไม่ได้ไปดูหน้างาน ควรโทรยืนยันก่อนเดินทาง</div>' : ''}</div>`;
+    `</div>${W ? '<div class="todo" style="margin-top:8px">ข้อมูลที่มีสถานะ "รอตรวจสอบ" ยังไม่ผ่านการตรวจสอบในสถานที่จริง โปรดติดต่อหน่วยงานก่อนเดินทาง</div>' : ''}</div>`;
   $('pSvc').querySelectorAll<HTMLElement>('.sf').forEach((row) => ((row.querySelector('.sfh') as HTMLElement).onclick = () => {
     const f = Number(row.dataset.f), was = row.classList.contains('open');
     $('pSvc').querySelectorAll('.sf').forEach((x) => { x.classList.remove('open'); x.querySelector('.sfh')!.setAttribute('aria-expanded', 'false'); });

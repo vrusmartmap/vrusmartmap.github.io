@@ -15,7 +15,7 @@ const DEFLOOK={wall:'#ece8de',accent:'#cfc8b8',glass:'#56646e',facade:'plain'};
 const DATA = B.map(([id,name,cat,floors,rects,kind,look])=>{
   const b={id,name,cat,floors,rects,kind,look:look||DEFLOOK};
   b.code=id>100?'U'+(id-100):'B'+String(id).padStart(2,'0');
-  b.note=NOTE[id]||(cat==='unknown'?'ไม่มีหมายเลขในแผนผัง — ต้องระบุหน้างาน':'');
+  b.note=NOTE[id]||(cat==='unknown'?'ไม่มีหมายเลขในแผนผัง — รอตรวจสอบ':'');
   const ys=rects.map(r=>r[1]+r[3]/2); b.py=ys.length?ys.reduce((a,c)=>a+c,0)/ys.length:2000;
   b.zone=b.py<ZONE_Y[0]?1:b.py<ZONE_Y[1]?2:3; return b;});
 for(const z of [1,2,3]) ZONES[z].count=DATA.filter(b=>b.zone===z).length;
@@ -488,8 +488,8 @@ function setCam(v){
 function camUI(){
   document.body.classList.toggle('cam-free',view==='free');
   for(const [id,v] of [['cFree','free'],['cTour','tour']]) $(id).setAttribute('aria-pressed',String(view===v));
-  hint.querySelector('.h-mouse').textContent=view==='free'?'ลากเพื่อหมุนดูรอบ 360° · ล้อเมาส์เพื่อซูม · คลิกขวาลากเพื่อเลื่อน':'หมุนล้อเมาส์เพื่อบินไปข้างหน้า · ลากเพื่อมองรอบ';
-  hint.querySelector('.h-touch').textContent=view==='free'?'ปัดเพื่อหมุนดูรอบ 360° · สองนิ้วเพื่อซูมและเลื่อน':'ปัดขึ้นเพื่อบินไปข้างหน้า · ปัดซ้าย–ขวาเพื่อมองรอบ';
+  hint.querySelector('.h-mouse').textContent=view==='free'?'ลากเพื่อหมุนมุมมอง 360° · เลื่อนล้อเมาส์เพื่อย่อหรือขยาย · คลิกขวาแล้วลากเพื่อเลื่อน':'เลื่อนล้อเมาส์เพื่อเคลื่อนที่ไปข้างหน้า · ลากเพื่อปรับมุมมอง';
+  hint.querySelector('.h-touch').textContent=view==='free'?'ปัดเพื่อหมุน · ใช้สองนิ้วเพื่อย่อหรือขยาย':'ปัดขึ้นเพื่อเคลื่อนที่ไปข้างหน้า';
   hinted=false; hint.classList.remove('off');
 }
 
@@ -502,7 +502,7 @@ let curZone=0;
 function setZoneUI(z){ if(z===curZone) return; curZone=z;
   document.querySelectorAll('.zbtn').forEach(b=>{ const on=+b.dataset.z===z; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
   const zt=$('zt'); zt.classList.remove('swap'); void zt.offsetWidth; zt.classList.add('swap');
-  $('ztS').textContent=`โซน ${z} จาก 3 · ${ZONES[z].count} อาคาร`; $('ztH').textContent=ZONES[z].name; $('ztP').textContent=ZONES[z].desc; }
+  $('ztS').textContent=`โซน ${z} จาก 3 · ${ZONES[z].count} อาคาร`; $('ztH').textContent='โซน'+ZONES[z].name; $('ztP').textContent=ZONES[z].desc; }
 
 /* ============ keyboard (ค้นหาและรายการอาคารย้ายไป src/main.ts) ============ */
 addEventListener('keydown',e=>{ if(!active||e.target.closest?.('input,textarea')) return;

@@ -144,7 +144,7 @@ export const BLDGS: Bld[] = (plan as unknown as { B: PlanRow[] }).B.map(([num, p
     cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0,
     zone: sheet ? ZONE_NUM[sheet.zone] : zoneOfY(py),
     alias: [...(ALIAS[num] ?? []), ...(ABBR[num] ? [ABBR[num]] : [])],
-    note: NOTE[num] ?? ((!sheet && pend?.note) || (cat === 'unknown' ? 'ไม่มีหมายเลขในแผนผัง — ต้องระบุหน้างาน' : '')),
+    note: NOTE[num] ?? ((!sheet && pend?.note) || (cat === 'unknown' ? 'ไม่มีหมายเลขในแผนผัง — รอตรวจสอบ' : '')),
     sheet,
     rooms,
     services: sServices.length ? sServices : pend?.services ?? [],

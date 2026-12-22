@@ -43,7 +43,7 @@ const short = (n: string) => n.replace(/^อาคาร/, '').replace(/\s*\(.*?
 
 export function initMap(container: HTMLElement, tagLayer: HTMLElement, handlers: Handlers, getInsets: () => Insets) {
   host = container; tagsEl = tagLayer; h = handlers; insets = getInsets;
-  svg = el('svg', { id: 'svg2d', tabindex: 0, role: 'application', 'aria-label': 'แผนผังมหาวิทยาลัย ใช้ปุ่มลูกศรเพื่อเลื่อน บวกและลบเพื่อซูม หรือเปิดรายการอาคารที่ปุ่มมุมขวาบน' }) as SVGSVGElement;
+  svg = el('svg', { id: 'svg2d', tabindex: 0, role: 'application', 'aria-label': 'แผนผังมหาวิทยาลัย ใช้ปุ่มลูกศรเพื่อเลื่อน เครื่องหมายบวกและลบเพื่อขยายหรือย่อ หรือเปิดรายการอาคารที่ปุ่มมุมขวาบน' }) as SVGSVGElement;
   host.appendChild(svg);
   draw();
   resize();

@@ -140,6 +140,7 @@ body.mode3d #zt::before{content:"";position:absolute;inset:-70px -140px -40px -4
 :where(button,a,input,[tabindex]):focus-visible{outline:3px solid #1f6b45;outline-offset:2px}
 #svg2d:focus-visible{outline-offset:-4px}
 .h-touch{display:none}
+@media (max-width:1180px){#hint{bottom:132px}}
 @media (hover:none){.h-mouse{display:none}.h-touch{display:inline}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 /* จอเตี้ย: แถบหน้าแรกเลื่อนในตัวเอง ไม่ล้นไปทับช่องค้นหา */

@@ -12,9 +12,9 @@ import type { PdfBuilding, PdfRect } from './plan.ts';
 
 interface Row { n: number; from?: number | number[]; pick?: number[]; rects?: PdfRect[]; name: string; cat?: string; floors?: number; kind?: string | null; note?: string }
 
-const APPROX = 'ตำแหน่งและรูปทรงโดยประมาณจากแผนผังใหม่ — ต้องตรวจหน้างาน';
-const SPLIT = 'แบ่งอาคารตามหมุดในแผนผังใหม่ (โดยประมาณ) — ต้องตรวจหน้างาน';
-const NOT_ON_NEW = 'ไม่มีเลขในแผนผังใหม่ — ต้องตรวจว่ายังมีอยู่หรือเปลี่ยนชื่อ';
+const APPROX = 'ตำแหน่งและรูปทรงโดยประมาณจากแผนผังใหม่ — รอตรวจสอบ';
+const SPLIT = 'แบ่งอาคารตามหมุดในแผนผังใหม่ (โดยประมาณ) — รอตรวจสอบ';
+const NOT_ON_NEW = 'ไม่มีเลขในแผนผังใหม่ — รอตรวจสอบว่ายังใช้งานอยู่หรือเปลี่ยนชื่อ';
 const box = (x: number, y: number): PdfRect[] => [[x, y, 18, 18]];
 const dorm = (x: number): PdfRect[] => [[x, 1648, 29, 50]]; // แบ่งกรอบหอพักนานาชาติ (กว้าง 116) เป็น 4 ส่วน
 

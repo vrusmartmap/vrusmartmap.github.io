@@ -35,7 +35,7 @@ function load3d() {
   }).catch((err) => {
     console.error(err);
     loading3d = null;
-    toast('โหลดหุ่นจำลอง 3D ไม่สำเร็จ ลองใหม่อีกครั้ง');
+    toast('ไม่สามารถโหลดแบบจำลอง 3 มิติได้ โปรดลองใหม่อีกครั้ง');
     setView(false);
     return null;
   });
@@ -46,14 +46,14 @@ async function setView(three: boolean) {
   document.body.classList.toggle('mode3d', three);
   document.body.classList.toggle('mode2d', !three);
   $('tViewT').textContent = three ? '2D' : '3D';
-  $('tView').title = $('pView').title = three ? 'แผนผัง 2D' : 'มุมมอง 3D';
+  $('tView').title = $('pView').title = three ? 'แผนผัง 2 มิติ' : 'มุมมอง 3 มิติ';
   if (!three) {
     scene3d?.setActive(false);
     const b = panelBuilding();
     if (b) requestAnimationFrame(() => flyTo(b));
     return;
   }
-  if (lost3d) { toast('รีเฟรชหน้าเว็บเพื่อเปิด 3D อีกครั้ง'); setView(false); return; }
+  if (lost3d) { toast('โปรดโหลดหน้าเว็บใหม่เพื่อเปิดมุมมอง 3 มิติ'); setView(false); return; }
   const m = await load3d();
   if (!m || !is3d) return;
   m.setActive(true);
@@ -65,10 +65,10 @@ let lost3d = false;
 addEventListener('vru:3dlost', () => {
   lost3d = true;
   if (is3d) setView(false);
-  toast('มุมมอง 3D หยุดทำงาน (หน่วยความจำเครื่องไม่พอ) — ใช้แผนผัง 2D ได้ตามปกติ');
+  toast('มุมมอง 3 มิติหยุดทำงาน เนื่องจากหน่วยความจำของอุปกรณ์ไม่เพียงพอ ยังใช้แผนผัง 2 มิติได้ตามปกติ');
 });
 // ---------- กลางวัน / กลางคืน ----------
-const nightUi = () => { const n = isNight(), t = $('tNight'); t.setAttribute('aria-pressed', String(n)); t.title = n ? 'กลับเป็นกลางวัน' : 'โหมดกลางคืน'; };
+const nightUi = () => { const n = isNight(), t = $('tNight'); t.setAttribute('aria-pressed', String(n)); t.title = n ? 'โหมดกลางวัน' : 'โหมดกลางคืน'; };
 nightUi();
 $('tNight').onclick = () => {
   const root = document.documentElement;
@@ -116,11 +116,11 @@ function openFromUrl(): boolean {
   if (r) {
     const hit = findRoomExact(r) ?? findRooms(r, 1)[0];
     if (hit) { select(hit.b, { room: hit }); return true; }
-    toast(`ไม่พบห้อง ${r} ในข้อมูล`);
+    toast(`ไม่พบข้อมูลห้อง ${r}`);
   }
   const b = bq ? findBuilding(bq) : hm ? byNum.get(Number(hm[1])) : undefined;
   if (b) { select(b); return true; }
-  if (bq || hm) toast(`ไม่พบอาคาร ${bq ?? location.hash}`);
+  if (bq || hm) toast(`ไม่พบข้อมูลอาคาร ${bq ?? location.hash}`);
   return false;
 }
 addEventListener('hashchange', () => {
@@ -178,7 +178,7 @@ const openResults = () => { res.classList.add('on'); q.setAttribute('aria-expand
 
 function quickTasks() {
   hits = popularTasks();
-  res.innerHTML = `<div class="rh">เรื่องที่ทำบ่อย</div><div class="qt">${hits.map((h, i) => `<button data-i="${i}">${esc(h.type === 'task' ? h.t.l : '')}</button>`).join('')}</div>`;
+  res.innerHTML = `<div class="rh">บริการที่ใช้บ่อย</div><div class="qt">${hits.map((h, i) => `<button data-i="${i}">${esc(h.type === 'task' ? h.t.l : '')}</button>`).join('')}</div>`;
   openResults();
   res.querySelectorAll<HTMLElement>('.qt button').forEach((btn) => (btn.onclick = () => { q.blur(); pick(hits[Number(btn.dataset.i)]); }));
 }
@@ -195,10 +195,10 @@ function renderRes() {
     if (T !== last) { html += `<div class="rh">${T === 'room' ? 'ห้อง' : T === 'task' ? 'บริการ' : 'อาคาร'}</div>`; last = T; }
     const bn = `${h.b.code} ${esc(h.b.name)}`, a = i === act ? ' act' : '', at = `id="res${i}" role="option" aria-selected="${i === act}" tabindex="-1" data-i="${i}"`;
     if (h.type === 'task') html += `<button class="res task${a}" ${at}><span class="ico">${IC.task}</span><span>${esc(h.t.l)}<span class="sub">${esc(h.t.u?.n ?? '')} · ${h.t.f ? 'ชั้น ' + h.t.f : 'ไม่ระบุชั้น'} · ${bn}</span></span></button>`;
-    else if (h.type === 'room') html += `<button class="res room${a}" ${at}><span class="ico">${IC.room}</span><span>ห้อง <b class="mono">${esc(h.r.roomNumber)}</b> · ${h.r.floor ? 'ชั้น ' + h.r.floor : 'ชั้นรอตรวจ'}${h.r.inferred || !h.r.room?.verified ? ' <span class="pend">รอตรวจสอบ</span>' : ''}<span class="sub">${h.r.room?.note ? esc(h.r.room.note.replace(/^รหัสในระบบจองห้อง[^·]*· /, '').slice(0, 48)) + ' · ' : ''}${bn} · ${ZONES[h.b.zone].short}</span></span></button>`;
+    else if (h.type === 'room') html += `<button class="res room${a}" ${at}><span class="ico">${IC.room}</span><span>ห้อง <b class="mono">${esc(h.r.roomNumber)}</b> · ${h.r.floor ? 'ชั้น ' + h.r.floor : 'ไม่ระบุชั้น'}${h.r.inferred || !h.r.room?.verified ? ' <span class="pend">รอตรวจสอบ</span>' : ''}<span class="sub">${h.r.room?.note ? esc(h.r.room.note.replace(/^รหัสในระบบจองห้อง[^·]*· /, '').slice(0, 48)) + ' · ' : ''}${bn} · ${ZONES[h.b.zone].short}</span></span></button>`;
     else html += `<button class="res${a}" ${at}><span class="ico">${IC.bld}</span><span class="n">${h.b.code}</span>${esc(h.b.name)}<span class="z">${ZONES[h.b.zone].short}</span></button>`;
   });
-  res.innerHTML = html || '<div class="res empty">ไม่พบ — ลองพิมพ์สิ่งที่จะไปทำ เช่น จ่ายค่าเทอม, กยศ, ปริ้นงาน หรือเลขห้อง เช่น 15-409</div>';
+  res.innerHTML = html || '<div class="res empty">ไม่พบข้อมูลที่ค้นหา โปรดระบุชื่อบริการ เช่น ชำระค่าลงทะเบียน, กยศ. หรือเลขห้อง เช่น 15-409</div>';
   openResults();
   if (hits[act]) { q.setAttribute('aria-activedescendant', 'res' + act); $('res' + act).scrollIntoView({ block: 'nearest' }); } else q.removeAttribute('aria-activedescendant');
   res.querySelectorAll<HTMLElement>('.res[data-i]').forEach((el) => (el.onclick = () => { pick(hits[Number(el.dataset.i)]); q.blur(); }));
@@ -246,7 +246,7 @@ $('listBody').innerHTML = ([1, 2, 3] as ZoneNum[]).map((z) =>
   BLDGS.filter((b) => b.zone === z).map((b) => `<button class="li" data-n="${b.num}"><span class="n">${b.code}</span><span class="d" style="background:${CATS[b.cat].c}"></span>${esc(b.name)}</button>`).join('')).join('');
 $('listBody').querySelectorAll<HTMLElement>('.li').forEach((el) => (el.onclick = () => select(byNum.get(Number(el.dataset.n))!)));
 
-// ---------- แถบหน้าแรก: เรื่องที่ทำบ่อย + กรองตามหมวด ----------
+// ---------- แถบหน้าแรก: บริการที่ใช้บ่อย + กรองตามหมวด ----------
 {
   const tasks = popularTasks();
   $('hTasks').innerHTML = tasks.map((h, i) => `<button data-i="${i}">${esc(h.type === 'task' ? h.t.l : '')}</button>`).join('');
@@ -267,8 +267,8 @@ if (isMobile()) $('hCats').prepend($('hMore').querySelector('.rate')!);
 
 $('hShare').onclick = async () => {
   const url = location.origin + location.pathname;
-  if (navigator.share) { try { await navigator.share({ title: 'VRU Smart Map', text: 'แผนที่ค้นหาอาคารและห้องเรียน มรภ.วไลยอลงกรณ์', url }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์เว็บแล้ว ส่งต่อได้เลย'); } catch { toast(url); }
+  if (navigator.share) { try { await navigator.share({ title: 'VRU Smart Map', text: 'แผนที่ค้นหาอาคารและห้องเรียน มหาวิทยาลัยราชภัฏวไลยอลงกรณ์ ในพระบรมราชูปถัมภ์', url }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์เว็บไซต์เรียบร้อยแล้ว'); } catch { toast(url); }
 };
 
 openFromUrl();
