@@ -14,6 +14,8 @@ export function makeSheet(el: HTMLElement, handle: HTMLElement, peekH: () => num
   };
   const set = (f: boolean) => { full = f; manual = true; if (!f) el.querySelector('.p-body')?.scrollTo(0, 0); apply(); };
   addEventListener('resize', apply);
+  // หัวแผงสูงขึ้นหลังฟอนต์โหลด/ข้อความตัดบรรทัด: วัดใหม่ ปุ่มจะได้ไม่โดนตัด
+  new ResizeObserver(() => { if (manual && !full && id < 0) apply(); }).observe(handle);
 
   let y0 = 0, h0 = 0, id = -1, moved = false;
   const down = (e: PointerEvent) => { if (!mq.matches || !manual || id >= 0) return; id = e.pointerId; y0 = e.clientY; h0 = el.offsetHeight; moved = false; };
