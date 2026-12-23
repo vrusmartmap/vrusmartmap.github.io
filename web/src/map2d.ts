@@ -15,6 +15,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const BOUNDS = { x0: 38, y0: 117, x1: 622, y1: 2106 };
 const ZONE_CENTER: Record<ZoneNum, number> = { 1: 420, 2: 1010, 3: 1760 };
 const ZONE_SPAN: Record<ZoneNum, [number, number]> = { 1: [117, ZONE_Y[0]], 2: [ZONE_Y[0], ZONE_Y[1]], 3: [ZONE_Y[1], BOUNDS.y1] };
+const phone = matchMedia('(max-width:760px)');
 const NAME_SCALE = 1.35; // px ต่อ pt ที่เริ่มแสดงชื่ออาคารเต็ม
 
 interface Handlers { onPick(b: Bld): void; onEmpty(): void }
@@ -301,7 +302,9 @@ function zoneView(z: ZoneNum) {
   const [a, b] = ZONE_SPAN[z];
   const i = insets();
   const s = Math.min((W - i.left - i.right) / 596, (H - i.top - i.bottom) / (b - a + 40));
-  return viewFor(331, ZONE_CENTER[z], s);
+  // จอสูงกว่าโซน (มือถือ): ชิดขอบแผนผัง ไม่เหลือที่ว่างเหนือถนน
+  const half = (H - i.top - i.bottom) / s / 2, lo = BOUNDS.y0 + half - 6, hi = BOUNDS.y1 - half + 6;
+  return viewFor(331, lo > hi ? ZONE_CENTER[z] : Math.min(hi, Math.max(lo, ZONE_CENTER[z])), s);
 }
 export const goZone = (z: ZoneNum) => animateTo(zoneView(z));
 
@@ -381,7 +384,8 @@ function placeTags() {
   for (const m of Object.values(marks)) { const p = toScreen(...m.p); m.el.style.transform = `translate(${p.x}px,${p.y}px)`; }
   for (const { b, el: pe } of pins) {
     const p = toScreen(b.cx + b.w / 2, b.cy - b.h / 2);
-    const hide = !layers.services || (!!only && b.cat !== only) || p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30;
+    // มือถือ: ภาพรวมไม่แสดงจุดบริการ (บังป้ายอาคาร) ซูมเข้าไปจึงเห็น
+    const hide = !layers.services || (phone.matches && (view.s < 1.9 || !!selected)) || (!!only && b.cat !== only) || p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30;
     pe.classList.toggle('hide', hide);
     if (!hide) pe.style.transform = `translate(${p.x - 13}px,${p.y - 13}px)`;
   }

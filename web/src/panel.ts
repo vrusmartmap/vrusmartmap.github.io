@@ -3,6 +3,7 @@ import { BLDGS, roomSources, TEAM_CONFIRMED, VROOMS_DATE, type Bld, type RoomHit
 import { CATS, SRC, STLABEL, ZONES, type ServiceUnit, type Task } from './data/services.ts';
 import { heroSvg } from './hero.ts';
 import { isNight } from './theme.ts';
+import { isPhone, makeSheet } from './sheet.ts';
 import type { FloorService, Room } from './types.ts';
 
 export interface PanelOpt {
@@ -22,6 +23,16 @@ export const esc = (t: unknown) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '
 const PENDING = '<span class="pend">รอตรวจสอบ</span>';
 const ORDER = BLDGS.map((b) => b.num);
 
+type Tab = 'rooms' | 'svc' | 'info';
+const TABS: Tab[] = ['rooms', 'svc', 'info'], TB: Record<Tab, string> = { rooms: 'tbRooms', svc: 'tbSvc', info: 'tbInfo' };
+function setTab(k: Tab) {
+  $('panel').dataset.tab = k;
+  for (const x of TABS) { const on = x === k; $(TB[x]).setAttribute('aria-selected', String(on)); $(TB[x]).tabIndex = on ? 0 : -1; }
+}
+/** แผงล่างบนมือถือ: ย่อ = หัวแผง + แถบแท็บ */
+const sheet = makeSheet($('panel'), $('pHead'), () => $('pHead').offsetTop + $('pHead').offsetHeight + ($('pTabs').hidden ? 0 : $('pTabs').offsetHeight) + 1);
+export const panelSheet = sheet;
+
 let current: Bld | null = null;
 let h: Handlers = { onClose() {}, onFloor() {}, onSelect() {}, onRoute() {} };
 
@@ -33,6 +44,18 @@ export const panelEl = () => $('panel');
 export function initPanel(handlers: Handlers) {
   h = handlers;
   $('pClose').onclick = () => h.onClose();
+  for (const k of TABS) $(TB[k]).onclick = () => {
+    setTab(k);
+    ($('panel').querySelector('.p-body') as HTMLElement).scrollTop = isPhone() ? 0 : Math.min(($('panel').querySelector('.p-body') as HTMLElement).scrollTop, $('pPhoto').offsetHeight + 16);
+    if (isPhone()) sheet.set(true);
+    // ค้นหาบริการมา: เลื่อนไปที่บริการนั้นเลย
+    const c = k === 'svc' && isPhone() ? $('pSvc').querySelector<HTMLElement>('.sc.hl') : null;
+    if (c) setTimeout(() => ($('panel').querySelector('.p-body') as HTMLElement).scrollTo({ top: c.offsetTop - ($('panel').querySelector('.p-body') as HTMLElement).offsetTop - 60, behavior: 'smooth' }), 320);
+  };
+  $('pTabs').addEventListener('keydown', (e) => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+    const L = TABS.filter((k) => !$(TB[k]).hidden), i = L.indexOf($('panel').dataset.tab as Tab), n = L[(i + d + L.length) % L.length]; setTab(n); $(TB[n]).focus();
+  });
   $('pPrev').onclick = () => { if (current) h.onSelect(step(-1)); };
   $('pNext').onclick = () => { if (current) h.onSelect(step(1)); };
   $('pNav').onclick = () => { if (current) h.onRoute(current); };
@@ -84,28 +107,32 @@ function roomSrcLabel(room: Room | null): string {
 
 export function openPanel(b: Bld, opt: PanelOpt = {}) {
   current = b;
-  const z = ZONES[b.zone];
+  const wasFull = document.body.classList.contains('focus') && !document.body.classList.contains('routing') && sheet.isFull();
+  const z = ZONES[b.zone], r = opt.room, t = opt.task;
   $('pCode').textContent = b.code;
-  $('pZone').textContent = `โซน ${b.zone} · ${z.name}`;
   $('pName').textContent = b.name;
-  const verified = !!b.sheet?.verified, okRooms = b.rooms.filter((r) => r.verified).length;
+  const verified = !!b.sheet?.verified, okRooms = b.rooms.filter((x) => x.verified).length;
+  const type = r?.room?.type === 'แล็บ' ? 'ห้องปฏิบัติการ' : r?.room?.type === 'อื่น ๆ' ? null : r?.room?.type;
+  // หัวแผง: ค้นห้อง = เลขห้องตัวใหญ่ + ชั้น · ค้นบริการ = ชื่อบริการ + ชั้น
+  const pend = (ok: boolean) => (ok ? '' : PENDING);
+  $('pHit').innerHTML = r
+    ? `<b class="hn">${esc(r.roomNumber)}</b><span class="fl">${roomFloor(r.floor)}</span>${pend(!r.inferred && !!r.room && (r.room.verified || roomSources(r.room).includes('sheet')))}`
+    : t ? `<b class="ht">${esc(t.l)}</b>${t.f ? `<span class="fl">${floorLabel(t.f)}</span>` : ''}${PENDING}` : '';
+  $('panel').classList.toggle('hit', !!(r || t));
+  $('pMeta').textContent = [z.short, ...(r ? [type, r.room?.capacity ? r.room.capacity + ' คน' : null] : t ? [t.u?.n && !t.u.n.startsWith(t.l) ? t.u.n : null]
+    : [b.kind === 'monument' || b.kind === 'houses' ? null : `${b.sheet?.floors ? '' : 'ประมาณ '}${b.floors} ชั้น`, b.rooms.length ? `${b.rooms.length} ห้อง` : null])].filter(Boolean).join(' · ');
   $('pChips').innerHTML =
     `<span class="pc" style="--c:${CATS[b.cat].c}"><i></i>${esc(CATS[b.cat].name)}</span>` +
     (okRooms ? `<span class="pc ok">ห้องตรวจสอบแล้ว ${okRooms === b.rooms.length ? 'ทั้งหมด ' + okRooms : `${okRooms} จาก ${b.rooms.length}`} ห้อง</span>` : '') +
     (verified ? '<span class="pc ok">ตรวจสอบแล้ว</span>' : okRooms && /รอตรวจสอบ/.test(b.note) ? '' : `<span class="pc warn">${okRooms ? 'รายละเอียดอาคาร' : ''}รอตรวจสอบ</span>`) +
     (b.note ? `<span class="pc warn">${esc(b.note)}</span>` : '');
 
-  // การ์ดผลค้นหา
-  const r = opt.room, t = opt.task;
+  // รายละเอียดของห้องที่ค้นหา
   $('pRoom').innerHTML = r
-    ? `<div class="roomcard"><small>ห้องที่ค้นหา</small><b>${esc(r.roomNumber)}</b><span class="fl">${roomFloor(r.floor)}</span>` +
-      (r.room?.note ? `<p class="rn">${esc(r.room.note)}${r.room.capacity ? ` · ความจุ ${esc(r.room.capacity)} คน` : ''}</p>` : '') +
-      `<p>${esc(b.name)} · ${z.short}<br>${r.floor ? `เข้าทางประตูหลักของอาคาร แล้ว${b.sheet?.lift === true ? 'ใช้ลิฟต์หรือบันได' : b.sheet?.lift === false ? 'ใช้บันได' : ''}ขึ้นไปยังชั้น ${r.floor}` : 'ไม่ทราบชั้นที่ตั้ง โปรดสอบถามเจ้าหน้าที่ประจำอาคาร'}</p>` +
+    ? `<div class="roomcard">${r.room?.note ? `<p class="rn">${esc(r.room.note)}</p>` : ''}` +
+      `<p>${r.floor ? `เข้าทางประตูหลักของอาคาร แล้ว${b.sheet?.lift === true ? 'ใช้ลิฟต์หรือบันได' : b.sheet?.lift === false ? 'ใช้บันได' : ''}ขึ้นไปยังชั้น ${r.floor}` : 'ไม่ทราบชั้นที่ตั้ง โปรดสอบถามเจ้าหน้าที่ประจำอาคาร'}</p>` +
       `<span class="sample">${r.inferred ? 'อนุมานจากรูปแบบเลขห้อง · รอตรวจสอบ' : roomSrcLabel(r.room)}</span></div>`
-    : t
-      ? `<div class="taskcard"><small>บริการที่ค้นหา</small><b>${esc(t.l)}</b><span class="fl">${floorLabel(t.f)}</span>` +
-        `<p>ติดต่อที่ <strong>${esc(t.u?.n ?? '')}</strong><br>${esc(b.name)} · ${z.short}</p><span class="sample">${t.u?.st === 'gmap' ? 'ตำแหน่งจาก Google Maps' : 'จากเว็บไซต์มหาวิทยาลัย'} · รอตรวจสอบ</span></div>`
-      : '';
+    : '';
 
   const photo = b.sheet?.photo;
   $('pPhoto').classList.toggle('gallery', b.photos.length > 0);
@@ -124,15 +151,22 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
   renderRooms(b, hl);
   renderSvc(b, t ? t.f : hl, t?.k);
 
+  // แท็บ: ซ่อนแท็บที่ไม่มีข้อมูล
+  const has: Record<Tab, boolean> = { rooms: b.rooms.length > 0 || !!r, svc: !!$('pSvc').innerHTML, info: true };
+  for (const k of TABS) $(TB[k]).hidden = !has[k];
+  $('pTabs').hidden = !has.rooms && !has.svc;
+  setTab(t && has.svc ? 'svc' : has.rooms ? 'rooms' : has.svc ? 'svc' : 'info');
+
   const pb = $('panel').querySelector('.p-body') as HTMLElement;
   pb.scrollTop = 0;
-  if (t) setTimeout(() => {
+  if (t && !isPhone()) setTimeout(() => {
     const c = $('pSvc').querySelector('.sc.hl') as HTMLElement | null;
-    if (c) pb.scrollTo({ top: c.offsetTop - pb.offsetTop - 90, behavior: 'smooth' });
+    if (c) pb.scrollTo({ top: c.offsetTop - pb.offsetTop - 110, behavior: 'smooth' });
   }, 450);
   ($('panel') as HTMLElement).inert = false;
   $('panel').classList.add('open');
   document.body.classList.add('focus');
+  sheet.set(wasFull);
 }
 
 function renderGrid(b: Bld) {
@@ -181,7 +215,7 @@ function renderRooms(b: Bld, floor: number | null) {
     const sum = [...types].map(([t, c]) => `${t} ${c}`).join(' · ');
     const pend = rs.some((r) => !r.verified && !roomSources(r).includes('sheet'));
     return `<button class="frow${f && f === floor ? ' on' : ''}" data-f="${f}" aria-pressed="${!!f && f === floor}"><span class="f">${roomFloor(f)}</span><span class="r">${esc(ranges(rs))}</span>` +
-      `<span class="nm">${esc(sum)}${pend ? ' ' + PENDING : ''}</span></button>`;
+      `<span class="nm"><span class="ty">${esc(sum)}</span>${pend ? ' ' + PENDING : ''}</span></button>`;
   }).join('') + '</div>' +
     (b.rooms.some((r) => roomSources(r).includes('vrooms')) ? `<p class="srcnote">ข้อมูลห้องส่วนใหญ่อ้างอิงจากระบบจองห้อง V Rooms ของมหาวิทยาลัย (${esc(VROOMS_DATE)}) · ไม่รวมห้องที่ยกเลิกการใช้งานในระบบ</p>` : '');
   el.querySelectorAll<HTMLElement>('.frow').forEach((row) => (row.onclick = () => {
@@ -231,7 +265,7 @@ function renderSvc(b: Bld, openF: number | null | undefined, hlKey?: string) {
   if (W) for (const [f, us] of Object.entries(W.floors)) slot(Number(f)).web.push(...us);
   if (!floors.size) { $('pSvc').innerHTML = ''; return; }
   const fs = [...floors.keys()].sort((x, y) => (y || -1) - (x || -1));
-  $('pSvc').innerHTML = `<div class="sec" style="margin-top:0"><h4>บริการในอาคาร แยกตามชั้น</h4><div class="svc">` +
+  $('pSvc').innerHTML = `<div><div class="svc">` +
     fs.map((f) => {
       const { sheet, web } = floors.get(f)!;
       const open = openF !== undefined && openF !== null ? f === openF : fs.length === 1;

@@ -2,15 +2,16 @@ import './scene3d/style.css';
 import './app.css';
 import { BLDGS, byCode, byNum, findBuilding, findRoomExact, findRooms, type Bld, type Pt } from './catalog.ts';
 import { CATS, ZONES, type CatKey, type ZoneNum } from './data/services.ts';
-import { closePanel, esc, initPanel, openPanel, panelBuilding, toast, type PanelOpt } from './panel.ts';
+import { closePanel, esc, initPanel, openPanel, panelBuilding, panelSheet, toast, type PanelOpt } from './panel.ts';
+import { isPhone } from './sheet.ts';
 import { fitRoute, flyPt, flyTo, goZone, initMap, onViewChange, zoomBy, setCategory, setLayer, setMe, setRoute, setSelected, zoneAtView, type LayerName } from './map2d.ts';
 import { M_PER_PT, type Route } from './route.ts';
-import { closeRoute, initRoute, openRoute, openRouteUrl, pickOnMap, placeOf, routeLink, routeState, routing, showMe, type Me } from './routeui.ts';
+import { closeRoute, initRoute, openRoute, openRouteUrl, pickOnMap, placeOf, routeLink, routeSheet, routeState, routing, showMe, type Me } from './routeui.ts';
 import { popularTasks, search, type Hit } from './search.ts';
 import { isNight, setTheme } from './theme.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
-const isMobile = () => matchMedia('(max-width:760px)').matches;
+const isMobile = isPhone;
 
 // ---------- มุมมอง 3D (lazy-load: three.js โหลดเมื่อกดครั้งแรกเท่านั้น) ----------
 /** API ของ scene3d/app.ts (ไฟล์นั้นยังเป็น @ts-nocheck จึงประกาศ type ไว้ที่นี่) */
@@ -49,7 +50,7 @@ async function setView(three: boolean) {
   is3d = three;
   document.body.classList.toggle('mode3d', three);
   document.body.classList.toggle('mode2d', !three);
-  $('tViewT').textContent = three ? '2D' : '3D';
+  for (const k of ['tViewT', 'pViewT', 'bViewT', 'rmVT']) $(k).textContent = three ? '2D' : '3D';
   $('tView').title = $('pView').title = $('rView').title = three ? 'แผนผัง 2 มิติ' : 'มุมมอง 3 มิติ';
   if (!three) {
     scene3d?.setActive(false);
@@ -81,7 +82,7 @@ $('tNight').onclick = () => {
   root.classList.add('theming'); setTimeout(() => root.classList.remove('theming'), 700); // ไล่สีเฉพาะตอนสลับ
   setTheme(!isNight()); nightUi(); scene3d?.setNight(isNight());
 };
-$('tView').onclick = () => setView(!is3d);
+$('tView').onclick = $('bView').onclick = () => setView(!is3d);
 $('pView').onclick = () => setView(!is3d);
 
 // ---------- เลือกอาคาร ----------
@@ -165,7 +166,7 @@ initRoute({
   view: () => setView(!is3d),
 });
 $('tRoute').onclick = () => { deselect(); openRoute(); };
-$('zMe').onclick = () => showMe();
+$('zMe').onclick = $('bMe').onclick = () => showMe();
 
 
 /** พื้นที่ที่แถบค้นหาและ panel บังอยู่ (px) — ใช้วางอาคารที่เลือกให้อยู่ในช่องที่มองเห็น ทั้ง 2D และ 3D */
@@ -178,7 +179,7 @@ function panelInsets() {
     // แถบหน้าแรกบังแผนที่ซ้ายมือ (คอม) / ด้านล่าง (มือถือ)
     left: !open && !is3d && !isMobile() ? home.offsetWidth + 24 : 0,
     right: isMobile() ? 0 : open ? p.offsetWidth + 24 : is3d ? 0 : 64,
-    bottom: !isMobile() ? 0 : open ? p.offsetHeight : is3d ? 0 : home.offsetHeight,
+    bottom: !isMobile() ? 0 : open ? (routing() ? routeSheet : panelSheet).peek() : is3d ? 0 : home.offsetHeight,
   };
 }
 initMap($('map2d'), $('tags2d'), { onPick, onEmpty: () => { closeResults(); } }, panelInsets);
@@ -296,8 +297,37 @@ $('listBody').querySelectorAll<HTMLElement>('.li').forEach((el) => (el.onclick =
   }));
 }
 
-// มือถือ: ปุ่มประเมินอยู่หน้าแถวหมวด แถบหน้าแรกจึงเหลือ 2 แถว ไม่บังแผนที่
-if (isMobile()) $('hCats').prepend($('hMore').querySelector('.rate')!);
+// ---------- เมนูมือถือ ----------
+{
+  const menu = $('menu') as HTMLDialogElement, close = () => menu.close();
+  // ตัวกรองหมวดอยู่ในเมนูบนมือถือ และอยู่บนหน้าแรกในคอม/iPad
+  const mq = matchMedia('(max-width:760px)'), place = () => (mq.matches ? $('mCats') : $('home')).append($('hCats'));
+  mq.addEventListener('change', () => { close(); place(); }); place();
+  $('hCats').addEventListener('click', () => { if (menu.open) close(); });
+  $('tMenu').onclick = () => {
+    $('mNight').setAttribute('aria-checked', String(isNight()));
+    $('mCam').hidden = !is3d; $('mMsg').textContent = ''; $('mInstall').hidden = matchMedia('(display-mode:standalone)').matches;
+    document.querySelectorAll<HTMLElement>('#mCam button').forEach((b) => b.setAttribute('aria-pressed', $(b.dataset.c!).getAttribute('aria-pressed') ?? 'false'));
+    closeResults(); menu.showModal();
+  };
+  $('mClose').onclick = close;
+  menu.addEventListener('click', (e) => { if (e.target === menu) close(); });
+  $('mZones').onclick = (e) => { const z = (e.target as HTMLElement).dataset.z; if (z) { close(); deselect(); closeRoute(); requestAnimationFrame(() => document.querySelector<HTMLElement>(`.zbtn[data-z="${z}"]`)!.click()); } };
+  $('mCam').onclick = (e) => { const c = (e.target as HTMLElement).dataset.c; if (c) { close(); $(c).click(); } };
+  $('mList').onclick = () => { close(); list.showModal(); };
+  $('mLayers').onclick = () => { close(); showLayers(true); };
+  $('mNight').onclick = () => { $('tNight').click(); $('mNight').setAttribute('aria-checked', String(isNight())); };
+  $('mShare').onclick = () => { close(); $('hShare').click(); };
+  // เพิ่มไอคอนไว้ที่หน้าจอ: Android ใช้หน้าต่างติดตั้งของเบราว์เซอร์ · iPhone/เบราว์เซอร์ในแอปบอกวิธี
+  let ask: (Event & { prompt(): Promise<unknown> }) | null = null;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e as typeof ask; });
+  $('mInstall').onclick = async () => {
+    if (ask) { const a = ask; ask = null; close(); await a.prompt(); return; }
+    const ua = navigator.userAgent;
+    $('mMsg').textContent = /Line\/|FBAN|FBAV|Instagram/i.test(ua) ? 'โปรดเปิดเว็บไซต์ด้วย Chrome หรือ Safari ก่อน แล้วเลือกเมนูนี้อีกครั้ง'
+      : /iPhone|iPad|iPod/.test(ua) ? 'กดปุ่มแชร์ของ Safari แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"' : 'เปิดเมนูของเบราว์เซอร์ แล้วเลือก "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"';
+  };
+}
 
 $('hShare').onclick = async () => {
   const url = location.origin + location.pathname;

@@ -3,6 +3,7 @@ import { findBuilding, type Bld, type Pt } from './catalog.ts';
 import { esc, toast } from './panel.ts';
 import { findRoute, fromGps, GATE, metres, offRoad, roundM, toGps, type Place, type Route } from './route.ts';
 import { search, type Hit } from './search.ts';
+import { isPhone, makeSheet } from './sheet.ts';
 
 export interface Me { at: Pt; acc: number }
 interface Handlers {
@@ -19,6 +20,9 @@ type Side = keyof typeof input;
 const val: Record<Side, Place | null> = { from: null, to: null };
 let h: Handlers, on = false, edit: Side | null = null, route: Route | null = null, hits: Hit[] = [], watch = 0, lastAt: Pt | null = null;
 
+/** มือถือ: ได้เส้นทางแล้วย่อเหลือเวลา ระยะ และปุ่ม ให้เห็นแผนที่ */
+export const routeSheet = makeSheet($('route'), $('rHead'), () => $('rHead').offsetTop + $('rHead').offsetHeight);
+const done = (d: boolean) => { const was = $('route').classList.contains('done'); $('route').classList.toggle('done', d); if (!d) routeSheet.auto(); else if (!was) routeSheet.set(false); else routeSheet.set(routeSheet.isFull()); };
 export const routing = () => on;
 export const routeState = () => ({ route, from: val.from, to: val.to });
 export const placeOf = (b: Bld, label = b.name, floor?: number | null): Place => ({ kind: 'b', b, label, floor });
@@ -77,7 +81,7 @@ export function openRoute(p: { from?: Place | null; to?: Place | null } = {}) {
 export function closeRoute() {
   if (!on) return;
   on = false; stop(); route = null; edit = null; val.from = val.to = null;
-  $('route').classList.remove('open', 'edit'); ($('route') as HTMLElement).inert = true; document.body.classList.remove('focus', 'routing');
+  done(false); $('route').classList.remove('open', 'edit'); ($('route') as HTMLElement).inert = true; document.body.classList.remove('focus', 'routing');
   h.draw(null, null, null, false); h.me(null); h.open(false);
 }
 /** แตะอาคารบนแผนที่ระหว่างเลือกจุด */
@@ -87,10 +91,9 @@ function set(s: Side, p: Place) { if (s === 'from' && p.kind !== 'me') { stop();
 function next() {
   const s: Side | null = !val.from ? 'from' : !val.to ? 'to' : null;
   if (!s) { edit = null; $('route').classList.remove('edit'); compute(true); return; }
-  route = null; h.draw(null, val.from, val.to, false); edit = s; options();
+  route = null; done(false); h.draw(null, val.from, val.to, false); edit = s; options();
 }
 const ORDER = { bld: 0, task: 1, room: 2 };
-const isPhone = () => matchMedia('(max-width:760px)').matches;
 /** ตัวเลือกของช่องที่กำลังแก้ */
 function options() {
   const s = edit!, q = input[s].value.trim(), typed = q && q !== val[s]?.label;
@@ -113,7 +116,7 @@ function compute(fit: boolean) {
   const same = (from.kind === 'b' && to.kind === 'b' && from.b === to.b) || (from.kind === 'gate' && to.kind === 'gate');
   route = same ? null : findRoute(from, to);
   ($('rFoot') as HTMLElement).hidden = false;
-  if (!route) { $('rBody').innerHTML = `<div class="todo">${same ? 'จุดเริ่มต้นและปลายทางเป็นสถานที่เดียวกัน' : 'ไม่พบเส้นทางระหว่างสถานที่ที่เลือก'}</div>`; h.draw(null, from, to, fit); return; }
+  if (!route) { done(false); $('rBody').innerHTML = `<div class="todo">${same ? 'จุดเริ่มต้นและปลายทางเป็นสถานที่เดียวกัน' : 'ไม่พบเส้นทางระหว่างสถานที่ที่เลือก'}</div>`; h.draw(null, from, to, fit); return; }
   const r = route, near = from.kind === 'me' && r.m < 30;
   const warn = [r.guess ? 'เส้นทางบางช่วงรอตรวจสอบ' : '', to.kind === 'b' && to.b.num === 113 || from.kind === 'b' && from.b.num === 113 ? 'ยังไม่ยืนยันว่าที่ทำการไปรษณีย์มีทางเข้าจากภายในมหาวิทยาลัย' : ''].filter(Boolean);
   $('rBody').innerHTML = `<div class="rt-sum" role="status"><b>${near ? 'ใกล้ถึงปลายทางแล้ว' : `${r.min} นาที`}</b><span>${roundM(r.m)} · เดินเท้า · โดยประมาณ</span></div>` +
@@ -121,6 +124,8 @@ function compute(fit: boolean) {
     `<ol class="rt-steps">${r.steps.map((s, i) => `<li><button data-s="${i}"><span class="ico">${IC[s.turn]}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ol>` +
     `<p class="rt-note">เส้นทางคำนวณตามแนวถนนภายในมหาวิทยาลัย ยังไม่รวมทางเดินเท้า และตำแหน่งประตูอาคารรอตรวจสอบ${from.kind === 'me' ? ` · ตำแหน่งปัจจุบันอาจคลาดเคลื่อนประมาณ ${Math.max(10, Math.round(from.acc))} เมตรขึ้นไป` : ''}</p>`;
   $('rBody').querySelectorAll<HTMLElement>('[data-s]').forEach((b) => (b.onclick = () => h.look(r.steps[Number(b.dataset.s)].at)));
+  $('rmT').textContent = near ? 'ใกล้ถึงแล้ว' : `${r.min} นาที`; $('rmM').textContent = `${roundM(r.m)} · โดยประมาณ`; $('rmP').textContent = `${from.label} → ${to.label}`;
+  done(true);
   if (fit) $('rBody').scrollTop = 0;
   h.draw(r, from, to, fit);
 }
@@ -152,7 +157,8 @@ export function initRoute(handlers: Handlers) {
   $('route').addEventListener('focusout', () => setTimeout(() => { if (!$('route').contains(document.activeElement)) $('route').classList.remove('edit'); }, 150));
   $('rClose').onclick = closeRoute;
   $('rSwap').onclick = () => { stop(); [val.from, val.to] = [val.to, val.from]; if (val.from?.kind === 'me') follow(); sync(); next(); };
-  $('rView').onclick = () => h.view();
+  $('rView').onclick = $('rmV').onclick = () => h.view();
+  $('rmS').onclick = () => routeSheet.set(true);
   $('rCopy').onclick = async () => { const u = routeLink(); try { await navigator.clipboard.writeText(u); toast('คัดลอกลิงก์เส้นทางเรียบร้อยแล้ว'); } catch { toast(u); } };
   $('rG').onclick = () => {
     const at = (p: Place | null) => (p?.kind === 'b' ? p.b.gps : p?.kind === 'gate' ? toGps([411, 212]) : null)?.map((v) => v.toFixed(6)).join(','); // ตำแหน่งปัจจุบันไม่ใส่ในลิงก์ ให้ Google Maps ใช้ของตัวเอง

@@ -627,7 +627,7 @@ function frame(now){
     t.classList.remove('hide'); t.classList.toggle('near',full); t.classList.remove('far');
     t.style.transform=`translate(${sx}px,${sy}px) translate(-50%,calc(-100% - 6px))`; }
   for(const sp of svcPins){ const b=sp.b; sp.p.copy(b.top).y+=1.1; v3.copy(sp.p).project(camera); const d=camera.position.distanceTo(sp.p);
-    const hide=!layers.services||v3.z>1||d>150||(selected&&selected.id===b.id)||(hovered&&hovered.id===b.id)||(selected&&d>80);
+    const hide=!layers.services||(isMobile&&(d>55||selected))||v3.z>1||d>150||(selected&&selected.id===b.id)||(hovered&&hovered.id===b.id)||(selected&&d>80);
     sp.el.classList.toggle('hide',hide); if(!hide) sp.el.style.transform=b.pin?`translate(${b.pin[0]-8}px,${b.pin[1]-10}px) scale(.72)`:`translate(${(v3.x*.5+.5)*w-13}px,${(-v3.y*.5+.5)*h-13}px)`; /* มีป้ายเลข: เกาะมุมป้าย ไม่ทับเลขอาคาร */ }
   for(const s of staticLabels){ v3.copy(s.p).project(camera); const d=camera.position.distanceTo(s.p); const vis=layers.labels&&v3.z<1&&d<110;
     s.el.style.display=vis?'block':'none'; s.el.style.left=(v3.x*.5+.5)*w+'px'; s.el.style.top=(-v3.y*.5+.5)*h+'px'; }
