@@ -429,3 +429,15 @@ body.routing :is(.svcpin,.zprog,#cam3d){display:none}
 html:not([data-theme=night]) .frow.on .f{color:#ad3707}
 /* iPad แนวตั้ง: แถบบนไม่เบียด */
 @media (min-width:761px) and (max-width:1000px){.brand>div:last-child{display:none}.brand{padding:9px}.search{width:248px}.search input{padding-left:36px}.zbtn{white-space:nowrap;padding:9px 10px 12px}.ibtn{width:44px}.right{gap:6px}#route,#panel{width:350px}body.focus #mapctl,body.focus #rot3d{right:382px}}
+
+/* ================= ตัวละครเดินตามเส้นทาง ================= */
+.wkr{position:absolute;left:0;top:0;width:0;height:0;z-index:3;pointer-events:none}.wkr.hide{display:none}
+.wkr svg{position:absolute;left:-17px;top:-43px;width:34px;height:47px;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.wkr .l1,.wkr .l2{stroke:#27324a;stroke-width:4.4;stroke-linecap:round;transform-box:fill-box;transform-origin:50% 0}
+.wkr.go .l1{animation:wkl .42s ease-in-out infinite alternate}.wkr.go .l2{animation:wkl .42s ease-in-out infinite alternate-reverse}.wkr.go .b{animation:wkb .21s ease-in-out infinite alternate}
+@keyframes wkl{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}@keyframes wkb{to{transform:translateY(-1.6px)}}
+.rt-sum{position:relative}
+.rt-play{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:44px;border:1px solid var(--selb);border-radius:9px;background:var(--sel);color:var(--on);font:600 14px var(--head);padding:0 16px 0 12px;cursor:pointer}
+.rt-play:hover{filter:brightness(.97)}
+[data-walk] svg{width:18px;height:18px;fill:currentColor;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+@media (max-width:760px){#rMini .p-act{grid-template-columns:1fr auto auto}#rMini #rmW{color:var(--ink)}}

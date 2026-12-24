@@ -4,6 +4,7 @@ import { esc, toast } from './panel.ts';
 import { findRoute, fromGps, GATE, metres, offRoad, roundM, toGps, type Place, type Route } from './route.ts';
 import { search, type Hit } from './search.ts';
 import { isPhone, makeSheet } from './sheet.ts';
+import { setWalk, walkState } from './walk.ts';
 
 export interface Me { at: Pt; acc: number }
 interface Handlers {
@@ -11,6 +12,8 @@ interface Handlers {
   draw(r: Route | null, from: Place | null, to: Place | null, fit: boolean): void;
   me(m: Me | null): void;
   look(p: Pt): void;
+  /** เล่น/หยุดตัวละครเดินตามเส้นทาง */
+  walk(): void;
   open(on: boolean): void;
   view(): void;
 }
@@ -82,7 +85,7 @@ export function closeRoute() {
   if (!on) return;
   on = false; stop(); route = null; edit = null; val.from = val.to = null;
   done(false); $('route').classList.remove('open', 'edit'); ($('route') as HTMLElement).inert = true; document.body.classList.remove('focus', 'routing');
-  h.draw(null, null, null, false); h.me(null); h.open(false);
+  setWalk(null); h.draw(null, null, null, false); h.me(null); h.open(false);
 }
 /** แตะอาคารบนแผนที่ระหว่างเลือกจุด */
 export function pickOnMap(b: Bld) { const s = edit ?? (!val.from ? 'from' : !val.to ? 'to' : null); if (s) set(s, placeOf(b)); }
@@ -91,7 +94,7 @@ function set(s: Side, p: Place) { if (s === 'from' && p.kind !== 'me') { stop();
 function next() {
   const s: Side | null = !val.from ? 'from' : !val.to ? 'to' : null;
   if (!s) { edit = null; $('route').classList.remove('edit'); compute(true); return; }
-  route = null; done(false); h.draw(null, val.from, val.to, false); edit = s; options();
+  route = null; setWalk(null); done(false); h.draw(null, val.from, val.to, false); edit = s; options();
 }
 const ORDER = { bld: 0, task: 1, room: 2 };
 /** ตัวเลือกของช่องที่กำลังแก้ */
@@ -116,10 +119,10 @@ function compute(fit: boolean) {
   const same = (from.kind === 'b' && to.kind === 'b' && from.b === to.b) || (from.kind === 'gate' && to.kind === 'gate');
   route = same ? null : findRoute(from, to);
   ($('rFoot') as HTMLElement).hidden = false;
-  if (!route) { done(false); $('rBody').innerHTML = `<div class="todo">${same ? 'จุดเริ่มต้นและปลายทางเป็นสถานที่เดียวกัน' : 'ไม่พบเส้นทางระหว่างสถานที่ที่เลือก'}</div>`; h.draw(null, from, to, fit); return; }
+  if (!route) { setWalk(null); done(false); $('rBody').innerHTML = `<div class="todo">${same ? 'จุดเริ่มต้นและปลายทางเป็นสถานที่เดียวกัน' : 'ไม่พบเส้นทางระหว่างสถานที่ที่เลือก'}</div>`; h.draw(null, from, to, fit); return; }
   const r = route, near = from.kind === 'me' && r.m < 30;
   const warn = [r.guess ? 'เส้นทางบางช่วงรอตรวจสอบ' : '', to.kind === 'b' && to.b.num === 113 || from.kind === 'b' && from.b.num === 113 ? 'ยังไม่ยืนยันว่าที่ทำการไปรษณีย์มีทางเข้าจากภายในมหาวิทยาลัย' : ''].filter(Boolean);
-  $('rBody').innerHTML = `<div class="rt-sum" role="status"><b>${near ? 'ใกล้ถึงปลายทางแล้ว' : `${r.min} นาที`}</b><span>${roundM(r.m)} · เดินเท้า · โดยประมาณ</span></div>` +
+  $('rBody').innerHTML = `<div class="rt-sum" role="status"><b>${near ? 'ใกล้ถึงปลายทางแล้ว' : `${r.min} นาที`}</b><span>${roundM(r.m)} · เดินเท้า · โดยประมาณ</span><button class="rt-play" data-walk></button></div>` +
     warn.map((w) => `<div class="rt-warn">${w}</div>`).join('') +
     `<ol class="rt-steps">${r.steps.map((s, i) => `<li><button data-s="${i}"><span class="ico">${IC[s.turn]}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ol>` +
     `<p class="rt-note">เส้นทางคำนวณตามแนวถนนภายในมหาวิทยาลัย ยังไม่รวมทางเดินเท้า และตำแหน่งประตูอาคารรอตรวจสอบ${from.kind === 'me' ? ` · ตำแหน่งปัจจุบันอาจคลาดเคลื่อนประมาณ ${Math.max(10, Math.round(from.acc))} เมตรขึ้นไป` : ''}</p>`;
@@ -127,9 +130,17 @@ function compute(fit: boolean) {
   $('rmT').textContent = near ? 'ใกล้ถึงแล้ว' : `${r.min} นาที`; $('rmM').textContent = `${roundM(r.m)} · โดยประมาณ`; $('rmP').textContent = `${from.label} → ${to.label}`;
   done(true);
   if (fit) $('rBody').scrollTop = 0;
+  // เส้นทางใหม่: ตัวละครเดินให้ดูทันที · อัปเดตจาก GPS: เริ่มที่ตำแหน่งใหม่โดยไม่เล่นซ้ำ
+  setWalk([r.from, ...r.path, r.to], r.m, fit);
+  playUi();
   h.draw(r, from, to, fit);
 }
 
+/** ป้ายปุ่มเล่นตามสถานะ (มี 2 ที่: แผงย่อบนมือถือ และหัวผลลัพธ์) */
+function playUi() {
+  const { playing, done: end } = walkState(), t = playing ? 'หยุดจำลองการเดิน' : end ? 'เดินใหม่อีกครั้ง' : 'จำลองการเดิน';
+  document.querySelectorAll<HTMLElement>('[data-walk]').forEach((b) => { b.innerHTML = svg(playing ? '<path d="M8 5v14M16 5v14"/>' : '<path d="M7 4.500v15l12-7.500z"/>'.replace(/500/g, '5')) + (b.id === 'rmW' ? '' : t); b.title = t; b.setAttribute('aria-label', t); });
+}
 const svg = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const IC: Record<string, string> = {
   me: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'), gate: svg('<path d="M4 21V9a8 8 0 0 1 16 0v12M12 21V5M4 21h16"/>'), bld: svg('<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/>'),
@@ -159,6 +170,8 @@ export function initRoute(handlers: Handlers) {
   $('rSwap').onclick = () => { stop(); [val.from, val.to] = [val.to, val.from]; if (val.from?.kind === 'me') follow(); sync(); next(); };
   $('rView').onclick = $('rmV').onclick = () => h.view();
   $('rmS').onclick = () => routeSheet.set(true);
+  addEventListener('vru:walk', playUi);
+  $('route').addEventListener('click', (e) => { if ((e.target as Element).closest('[data-walk]')) { if (isPhone()) routeSheet.set(false); h.walk(); } });
   $('rCopy').onclick = async () => { const u = routeLink(); try { await navigator.clipboard.writeText(u); toast('คัดลอกลิงก์เส้นทางเรียบร้อยแล้ว'); } catch { toast(u); } };
   $('rG').onclick = () => {
     const at = (p: Place | null) => (p?.kind === 'b' ? p.b.gps : p?.kind === 'gate' ? toGps([411, 212]) : null)?.map((v) => v.toFixed(6)).join(','); // ตำแหน่งปัจจุบันไม่ใส่ในลิงก์ ให้ Google Maps ใช้ของตัวเอง

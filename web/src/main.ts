@@ -7,6 +7,7 @@ import { isPhone } from './sheet.ts';
 import { fitRoute, flyPt, flyTo, goZone, initMap, onViewChange, zoomBy, setCategory, setLayer, setMe, setRoute, setSelected, zoneAtView, type LayerName } from './map2d.ts';
 import { M_PER_PT, type Route } from './route.ts';
 import { closeRoute, initRoute, openRoute, openRouteUrl, pickOnMap, placeOf, routeLink, routeSheet, routeState, routing, showMe, type Me } from './routeui.ts';
+import { toggleWalk, walkState } from './walk.ts';
 import { popularTasks, search, type Hit } from './search.ts';
 import { isNight, setTheme } from './theme.ts';
 
@@ -26,6 +27,7 @@ interface Scene3D {
   setNight(on: boolean, instant?: boolean): void;
   setRoute(r: Route | null, ends: string[], fit: boolean): void;
   setMe(p: Pt | null): void;
+  followWalker(): void;
 }
 let scene3d: Scene3D | null = null, loading3d: Promise<Scene3D | null> | null = null, is3d = false;
 let curFloor: number | null = null;
@@ -161,6 +163,7 @@ initRoute({
   },
   me: (m) => { me = m; setMe(m?.at ?? null, m ? m.acc / M_PER_PT : 0); scene3d?.setMe(m?.at ?? null); },
   look: (p) => { if (!is3d) flyPt(p); },
+  walk: () => { toggleWalk(is3d); if (is3d && walkState().playing) scene3d?.followWalker(); },
   // จัดแผนที่ใหม่ให้พ้นแผง (เปิด) / กลับมุมมองโซน (ปิด) · ถ้ามีเส้นทางหรือเลือกอาคารต่อ คำสั่งนั้นจะทับเอง
   open: (on) => { closeResults(); list.close(); if (!on) setUrl({}); if (!is3d) { const z = zoneAtView(); requestAnimationFrame(() => goZone(z)); } },
   view: () => setView(!is3d),

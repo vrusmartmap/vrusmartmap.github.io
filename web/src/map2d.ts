@@ -6,6 +6,7 @@
 import { BLDGS, MAP, byNum, type Bld, type Pt, type Rect } from './catalog.ts';
 import { CATS, ZONE_Y, type CatKey, type ZoneNum } from './data/services.ts';
 import { lampPoints } from './lamps.ts';
+import { stepWalk } from './walk.ts';
 
 type Mark = { p: Pt; el: HTMLElement };
 export type LayerName = 'buildings' | 'labels' | 'zones' | 'services' | 'trees';
@@ -141,6 +142,8 @@ function draw() {
   const rg = g('m-route'); // เส้นทาง + วงความคลาดเคลื่อนของตำแหน่งปัจจุบัน
   rtEl = { acc: el('circle', { r: 0, class: 'acc' }, rg), door: el('path', { class: 'door' }, rg), edge: el('path', { class: 'edge' }, rg), line: el('path', { class: 'line' }, rg) };
   for (const [k, cls] of [['from', 'rmk s'], ['to', 'rmk e'], ['me', 'rmk me']] as const) { const e = document.createElement('div'); e.className = cls + ' hide'; tagsEl.appendChild(e); marks[k] = { p: [0, 0], el: e }; }
+  walkEl = document.createElement('div'); walkEl.className = 'wkr hide'; tagsEl.appendChild(walkEl);
+  walkEl.innerHTML = '<svg viewBox="0 0 32 44"><ellipse cx="16" cy="41" rx="9" ry="2.6" fill="rgba(0,0,0,.28)"/><g class="b"><path class="l1" d="M14 27v11"/><path class="l2" d="M18 27v11"/><rect x="8" y="14" width="6" height="12" rx="2.5" fill="#1f7a4c"/><rect x="10" y="13" width="12" height="16" rx="5" fill="#fff" stroke="#1d3327" stroke-width="1.4"/><circle cx="16" cy="8" r="6" fill="#f0c49a" stroke="#1d3327" stroke-width="1.4"/><path d="M10 7a6 6 0 0 1 12 0c-3-1-4-2-6-2s-3 1-6 2z" fill="#2b1d14"/></g></svg>'.replace(/\.(\d)00"/g, '.$1"');
   for (const b of BLDGS) {
     const t = document.createElement('div');
     t.className = 'tag';
@@ -162,6 +165,7 @@ function draw() {
 }
 
 let rtEl: Record<'acc' | 'door' | 'edge' | 'line', SVGElement>;
+let walkEl: HTMLElement;
 const marks = {} as Record<'from' | 'to' | 'me', Mark>, keep = new Set<Bld>();
 let rtBox: [number, number, number, number] | null = null, rtPts: Pt[] = [];
 const mark = (k: keyof typeof marks, p: Pt | null) => { marks[k].el.classList.toggle('hide', !p); if (p) marks[k].p = p; dirty = true; };
@@ -349,6 +353,11 @@ function loop(now: number) {
     view.y = anim.from.y + (anim.to.y - anim.from.y) * e;
     if (k >= 1) anim = null;
     dirty = true;
+  }
+  // ตัวละคร: ขยับเฉพาะตัวมันเอง ไม่ต้องจัดป้ายใหม่ทั้งแผนที่ · ฉาก 3D เปิดอยู่ให้ฉากนั้นเดินแทน
+  if (!document.body.classList.contains('mode3d')) {
+    const w = stepWalk(now); walkEl.classList.toggle('hide', !w);
+    if (w) { const p = toScreen(...w.at); walkEl.style.transform = `translate(${p.x}px,${p.y}px) scaleX(${w.dir[0] < -0.2 ? -1 : 1})`; walkEl.classList.toggle('go', w.playing); }
   }
   if (!dirty) return;
   dirty = false;

@@ -1,6 +1,7 @@
 // @ts-nocheck — พอร์ตจาก v05_template.html (v0.5) จะเพิ่ม type ภายหลัง
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { holdWalk, reduced, stepWalk } from '../walk.ts';
 import plan from '../data/plan.json';
 import { CATS, ZONE_Y, ZONES, SERVICES } from '../data/services.ts';
 import { boxInModel, listModels, loadModel } from './models.ts';
@@ -575,6 +576,7 @@ function frame(now){
   requestAnimationFrame(frame); const dt=Math.min(.05,(now-last)/1000); last=now;
   if(!active) return; // หน้า 2D อยู่ด้านหน้า: หยุดเรนเดอร์ ประหยัดแบต
   if(nightK!==nightT){ const st=dt/.9; nightK=nightT>nightK?Math.min(nightT,nightK+st):Math.max(nightT,nightK-st); applyNight(); lastBusy=now; }
+  stepWalker(now);
   sTarget=THREE.MathUtils.clamp(sTarget,S_MIN,S_MAX);
   if(mode==='tour'){
     const k=1-Math.pow(.0015,dt); sCur+=(sTarget-sCur)*k; const it=Math.min(1,(now-T0)/2400); lift=1-ease(it);
@@ -665,6 +667,36 @@ export function setRoute(r,ends,fit){ lastBusy=performance.now(); const had=rtGr
   const t=new THREE.Vector3(X((x0+x1)/2),0,Z((y0+y1)/2)), d=THREE.MathUtils.clamp(need*1.08,40,isMobile?195:170), el=1.02;
   viewOffsetTarget=1; hideHint(); flyFree(new THREE.Vector3(t.x,Math.sin(el)*d,t.z-Math.cos(el)*d),t); }
 export function setMe(p){ lastBusy=performance.now(); if(meMark){ scene.remove(meMark); meMark=null; } if(p){ meMark=pinAt(p,0x1a73e8,false); scene.add(meMark); } }
+
+/* ============ ตัวละครเดินตามเส้นทาง (โลว์โพลี สร้างในโค้ด ไม่มีไฟล์โมเดล) ============ */
+let wk=null, wkFly=false; const wkPrev=new THREE.Vector3(), wkPos=new THREE.Vector3();
+function makeWalker(){ const g=new THREE.Group(), body=new THREE.Group(), L=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.28,fog:false,transparent:true}); /* transparent = วาดหลังแถบเส้นทาง สีจึงไม่โดนทับ */
+  const M={skin:L(0xf0c49a),shirt:L(0xf6f7f5),pants:L(0x27324a),hair:L(0x2b1d14),bag:L(0x1f7a4c),shoe:L(0x1b1b1b)};
+  const add=(p,geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.renderOrder=10; p.add(o); return o; };
+  add(body,new THREE.CapsuleGeometry(.24,.32,3,10),M.shirt,0,1.02,0); add(body,new THREE.SphereGeometry(.24,14,10),M.skin,0,1.6,0);
+  add(body,new THREE.SphereGeometry(.262,14,8,0,Math.PI*2,0,Math.PI*.5),M.hair,0,1.63,-.03); add(body,new THREE.BoxGeometry(.38,.44,.2),M.bag,0,1.06,-.3);
+  const limb=(x,y,r,h,m,foot)=>{ const p=new THREE.Group(); p.position.set(x,y,0); add(p,new THREE.CapsuleGeometry(r,h,2,8),m,0,-h/2-r*.4,0); if(foot) add(p,new THREE.BoxGeometry(.17,.1,.3),M.shoe,0,-h-r*1.3,.05); else add(p,new THREE.SphereGeometry(.075,8,6),M.skin,0,-h-r*1.2,0); body.add(p); return p; };
+  const lL=limb(-.12,.72,.1,.42,M.pants,true), lR=limb(.12,.72,.1,.42,M.pants,true), aL=limb(-.31,1.27,.07,.36,M.shirt,false), aR=limb(.31,1.27,.07,.36,M.shirt,false);
+  // วงใต้เท้า: มองทะลุอาคารได้ จะได้รู้ว่าตัวละครอยู่ตรงไหน
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.62,28),rtMat(0x1f7a4c,.55,true)); ring.rotation.x=-Math.PI/2; ring.position.y=.02; ring.renderOrder=9; const sh=new THREE.Mesh(new THREE.CircleGeometry(.4,20),rtMat(0x000000,.28)); sh.rotation.x=-Math.PI/2; sh.position.y=.015; sh.renderOrder=9;
+  g.add(body,ring,sh); g.userData={body,lL,lR,aL,aR,face:0}; return g; }
+function stepWalker(now){ if(wkFly) holdWalk(); const w=stepWalk(now);
+  if(!w){ if(wk){ scene.remove(wk); wk.traverse(o=>{ o.geometry?.dispose(); o.material?.dispose(); }); wk=null; } return; }
+  if(!wk){ wk=makeWalker(); scene.add(wk); wk.userData.face=Math.atan2(w.dir[0],w.dir[1]); }
+  const u=wk.userData; wkPos.set(X(w.at[0]),.34,Z(w.at[1]));
+  if(w.playing) lastBusy=now;
+  // กล้องเดินตาม: เลื่อนกล้องเท่าที่ตัวละครขยับ ผู้ใช้ยังหมุนและซูมเองได้
+  if(w.playing&&w.follow&&mode==='free'){ const dx=wkPos.x-wkPrev.x, dz=wkPos.z-wkPrev.z; controls.target.x+=dx; controls.target.z+=dz; camera.position.x+=dx; camera.position.z+=dz;
+    if(!drag&&!spin){ const ox=camera.position.x-wkPos.x, oz=camera.position.z-wkPos.z; let a=Math.atan2(-w.dir[0],-w.dir[1])-Math.atan2(ox,oz); a=Math.atan2(Math.sin(a),Math.cos(a))*.022; const c=Math.cos(a), n=Math.sin(a); camera.position.x=wkPos.x+ox*c+oz*n; camera.position.z=wkPos.z-ox*n+oz*c; } /* เลี้ยวแล้วค่อย ๆ หันไปอยู่ด้านหลัง */ }
+  wkPrev.copy(wkPos); wk.position.copy(wkPos);
+  const s=THREE.MathUtils.clamp(camera.position.distanceTo(wkPos)*.033,.9,3.6); wk.scale.setScalar(s); // ขนาดบนจอใกล้เคียงกันทุกระยะ
+  let df=Math.atan2(w.dir[0],w.dir[1])-u.face; df=Math.atan2(Math.sin(df),Math.cos(df)); u.face+=df*.14; u.body.rotation.y=u.face;
+  const ph=now*.011, sw=w.playing?Math.sin(ph)*.75:0, up=w.k>=1&&!reduced(); u.lL.rotation.x=sw; u.lR.rotation.x=-sw; u.aL.rotation.x=up?-2.7:-sw*.8; u.aR.rotation.x=up?-2.7:sw*.8;
+  u.body.position.y=w.playing?Math.abs(Math.cos(ph))*.07:0; }
+/** กดเล่นใน 3D: กล้องบินไปอยู่ด้านหลังตัวละคร แล้วเดินตาม */
+export function followWalker(){ const w=stepWalk(performance.now()); if(!w) return; lastBusy=performance.now();
+  const t=new THREE.Vector3(X(w.at[0]),.34,Z(w.at[1])), D=isMobile?27:24, p=new THREE.Vector3(t.x-w.dir[0]*D*.78,D*.6,t.z-w.dir[1]*D*.78);
+  wkFly=true; hideHint(); flyFree(p,t,1100); const tm=setInterval(()=>{ if(mode==='free'||!active){ wkFly=false; clearInterval(tm); } },60); }
 
 /* ============ API ให้ src/main.ts เรียก ============ */
 export function setLayer(name,on){
