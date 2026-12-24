@@ -32,6 +32,8 @@ interface Scene3D {
 let scene3d: Scene3D | null = null, loading3d: Promise<Scene3D | null> | null = null, is3d = false;
 let curFloor: number | null = null;
 
+/** จำข้ามการโหลดหน้า: '1' = เพิ่งโหลดใหม่เพื่อเข้า 3D · 'done' = ลองแล้ว ไม่โหลดวนซ้ำ */
+function again(v: 'get' | '1' | 'done' | '') { try { if (v === 'get') return sessionStorage.getItem('vru-3d'); if (v) sessionStorage.setItem('vru-3d', v); else sessionStorage.removeItem('vru-3d'); } catch { return 'done'; } return null; }
 function load3d() {
   loading3d ??= import('./scene3d/app.ts').then((mod) => {
     const m = mod as unknown as Scene3D;
@@ -42,7 +44,12 @@ function load3d() {
   }).catch((err) => {
     console.error(err);
     loading3d = null;
-    toast('ไม่สามารถโหลดแบบจำลอง 3 มิติได้ โปรดลองใหม่อีกครั้ง');
+    // เปิดหน้าเว็บค้างไว้ก่อนมีเวอร์ชันใหม่ → ไฟล์ 3D ชุดเดิมไม่มีแล้ว: โหลดหน้าใหม่หนึ่งครั้งแล้วเข้า 3D ต่อเอง
+    const missing = /dynamically imported|import|fetch|load/i.test(String((err as Error)?.message));
+    if (missing && navigator.onLine && again('get') !== 'done') { again('1'); location.reload(); return null; }
+    toast(!navigator.onLine ? 'ไม่มีสัญญาณอินเทอร์เน็ต จึงยังเปิดมุมมอง 3 มิติไม่ได้ แผนที่ 2 มิติยังใช้ได้ตามปกติ'
+      : missing ? 'โหลดมุมมอง 3 มิติไม่สำเร็จ โปรดตรวจสอบอินเทอร์เน็ต แล้วโหลดหน้าเว็บใหม่'
+      : 'อุปกรณ์ยังไม่พร้อมแสดงมุมมอง 3 มิติ โปรดปิดแอปอื่น แล้วโหลดหน้าเว็บใหม่');
     setView(false);
     return null;
   });
@@ -64,7 +71,7 @@ async function setView(three: boolean) {
   if (lost3d) { toast('โปรดโหลดหน้าเว็บใหม่เพื่อเปิดมุมมอง 3 มิติ'); setView(false); return; }
   const m = await load3d();
   if (!m || !is3d) return;
-  m.setActive(true);
+  m.setActive(true); again('');
   const b = panelBuilding();
   if (b) m.focus(b.code, curFloor);
   else if (routing()) { const r = routeState(); m.setRoute(r.route, endsOf(r.from, r.to).map((x) => x.code), true); m.setMe(me?.at ?? null); }
@@ -339,6 +346,7 @@ $('hShare').onclick = async () => {
 };
 
 openFromUrl();
+if (again('get') === '1') { again('done'); setView(true); }
 
 // ---------- ใช้ได้ตอนเน็ตไม่ดี: service worker (เฉพาะเว็บที่ build แล้ว) ----------
 if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol !== 'file:') {

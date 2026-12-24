@@ -79,7 +79,7 @@ export function toast(t: string) {
   el.textContent = t;
   el.classList.add('on');
   clearTimeout((toast as unknown as { _t?: number })._t);
-  (toast as unknown as { _t?: number })._t = window.setTimeout(() => el.classList.remove('on'), 1800);
+  (toast as unknown as { _t?: number })._t = window.setTimeout(() => el.classList.remove('on'), Math.max(1800, t.length * 65)); // ข้อความยาวค้างนานขึ้นให้อ่านทัน
 }
 
 export function closePanel() {
