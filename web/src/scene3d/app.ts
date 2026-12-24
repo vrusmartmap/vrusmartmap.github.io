@@ -5,7 +5,8 @@ import { holdWalk, reduced, stepWalk } from '../walk.ts';
 import plan from '../data/plan.json';
 import { CATS, ZONE_Y, ZONES, SERVICES } from '../data/services.ts';
 import { boxInModel, listModels, loadModel } from './models.ts';
-import { boxUV, facadeTexture, gableRoof, grassTexture, ribTexture, ribbons, crownGeometry, setAnisotropy, waterNormal, NIGHT, glowTexture, litGlass, litWall, mergeStatic } from './builder.ts';
+import { boxUV, facadeTexture, gableRoof, grassTexture, ribTexture, ribbons, crownGeometry, setAnisotropy, setFaceSize, waterNormal, NIGHT, glowTexture, litGlass, litWall, mergeStatic } from './builder.ts';
+import { BAY, dress, groundShade, isOpenGround, Kit, RECESS } from './detail.ts';
 import { lampPoints } from '../lamps.ts';
 
 const { B, MAP } = plan;
@@ -131,7 +132,13 @@ function arcade(len,h,n,thick=.22,col=.2,band=.1){
 }
 
 /* ============ buildings ============ */
-const pickables=[]; const byId=new Map();
+const pickables=[]; const byId=new Map(); const bases=[]; setFaceSize(isMobile?128:256);
+/** ด้านของอาคารที่ใกล้ถนนที่สุด (0=+z 1=+x 2=−z 3=−x) ใช้เป็นหน้าอาคารโดยประมาณ */
+const SEGS=MAP.roads.flatMap(([w,p])=>p.slice(1).map((q,i)=>[X(p[i][0]),Z(p[i][1]),X(q[0]),Z(q[1])]));
+function frontOf(cx,cz,ry,W,D,sides=[0,1,2,3]){ let best=sides[0],bd=1e9;
+  for(const s of sides){ const a=ry+s*Math.PI/2, h=(s%2?W:D)/2, px=cx+Math.sin(a)*h, pz=cz+Math.cos(a)*h;
+    for(const [ax,az,bx,bz] of SEGS){ const dx=bx-ax,dz=bz-az, t=Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz||1))), d=Math.hypot(ax+dx*t-px,az+dz*t-pz); if(d<bd-.05){ bd=d; best=s; } } }
+  return best; }
 /** สัดส่วนหน้าต่างที่เปิดไฟตอนกลางคืน (ภาพประกอบ ไม่ใช่ข้อมูลว่าอาคารเปิดอยู่จริง) */
 const LIT={dorm:.62,shop:.85,service:.4,edu:.34,hall:.5,sport:.4,landmark:.5,school:.28,unknown:.3};
 /** วัสดุที่เรืองแสงเองตอนกลางคืน (ไฟส่องอาคาร) */
@@ -140,7 +147,7 @@ function makeBuilding(b){
   const grp=new THREE.Group(); const mats=[];
   const own=m=>{const c=m.clone(); mats.push(c); return c;};
   const add=(mesh,cast=true)=>{mesh.castShadow=cast;mesh.receiveShadow=true;mesh.userData.b=b;grp.add(mesh);pickables.push(mesh);return mesh;};
-  const flat=own(M(0xd6d6d2)), white=own(mat.white), L=b.look;
+  const hulls=[]; const flat=own(M(0xd6d6d2)), white=own(mat.white), L=b.look;
   const wall=own(new THREE.MeshStandardMaterial({map:facadeTexture(L),roughness:.78})); litWall(wall,facadeTexture(L,false,true),b.id,LIT[b.cat]||.35);
   let maxH=0,minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
   const ext=(cx,cz,hw,hd)=>{minx=Math.min(minx,cx-hw);maxx=Math.max(maxx,cx+hw);minz=Math.min(minz,cz-hd);maxz=Math.max(maxz,cz+hd);};
@@ -221,6 +228,8 @@ function makeBuilding(b){
     const roofMats=new Map(); // สีหลังคาเดียวกันใช้วัสดุเดียวกัน
     const roofMat=(c,rib)=>{ const k=c+rib; if(!roofMats.has(k)) roofMats.set(k,own(rib?new THREE.MeshStandardMaterial({map:ribTexture(c),roughness:.6}):M(c,{roughness:.85}))); return roofMats.get(k); };
     const groundTex=facadeTexture(L,true); let groundM=null;
+    const kit=new Kit(), solid=!['greenhouse','houses','shrine'].includes(b.kind);
+    let corrM=null, topM=null, mainI=0; b.rects.forEach((r,i)=>{ const a=b.rects[mainI]; if(r[2]*r[3]*(r[4]||b.floors)>1.6*a[2]*a[3]*(a[4]||b.floors)) mainI=i; }); // ก้อนหลัก = ก้อนแรก เว้นแต่มีก้อนที่ใหญ่กว่าชัดเจน
     b.rects.forEach((rc,ri)=>{
       const [x,y,w,h,fo,rot,rc6,rt]=rc; const fl=fo||b.floors; const W=w*S,D=h*S; const H=Math.max(fl*FH,.5);
       const cx=X(x+w/2),cz=Z(y+h/2); const ry=rot?-rot*Math.PI/180:0;
@@ -230,31 +239,47 @@ function makeBuilding(b){
       if(b.kind==='greenhouse'){ // โรงเรือนพลาสติกโค้ง
         put(new THREE.Mesh(new THREE.BoxGeometry(W,.35,D),own(M(0xe9eef0,{roughness:.3,transparent:true,opacity:.85}))),0,.18,0);
         put(new THREE.Mesh(barrel(W,D,.4),own(M(0xdfe9ec,{roughness:.2,transparent:true,opacity:.8}))),0,.35,0);
+        const along=W>=D, n=Math.max(3,Math.round(Math.max(W,D)/.8)); kit.frame(cx,cz,ry,W,D); for(let i=0;i<=n;i++){ const u=(i/n-.5)*(along?W:D); for(const q of [-1,1]) kit.box(along?u:q*W/2,0,along?q*D/2:u,.04,.38,.04,'#b9c3c6'); }
         maxH=Math.max(maxH,.8); ext(cx,cz,hw,hd); return; }
       if(b.kind==='houses'){ // บ้านพัก: หลังคากระเบื้องเทา บางหลังสีน้ำเงิน (ตามภาพถ่าย)
         const g=new THREE.BoxGeometry(W,.75,D); boxUV(g,W,D,1); put(new THREE.Mesh(g,[wall,wall,flat,flat,wall,wall]),0,.38,0);
-        const c=ri%11===3?'#4a7ac0':ri%3?'#7a746f':'#8b837c'; put(new THREE.Mesh(hipRoof(W+.3,D+.3,.5),roofMat(c,false)),0,.75,0); maxH=1.3; ext(cx,cz,hw,hd); return; }
-      if(b.kind==='shrine'){ const g=new THREE.BoxGeometry(W*.7,.9,D*.7); put(new THREE.Mesh(g,white),0,.45,0); put(new THREE.Mesh(gableRoof(W,D,1),own(M(0xb5382c,{flatShading:true}))),0,.9,0); put(new THREE.Mesh(new THREE.ConeGeometry(.09,.7,6),own(mat.gold)),0,2.1,0); maxH=2.4; ext(cx,cz,hw,hd); return; }
-      const open1=fl>=3&&['dorm','curve','strip','pillar','frame','louver'].includes(L.facade)||L.facade==='arcade';
-      const y0=open1?FH:0, upFl=open1?fl-1:fl;
-      if(open1){ if(!groundM){ groundM=own(new THREE.MeshStandardMaterial({map:groundTex,roughness:.7})); litWall(groundM,facadeTexture(L,true,true),b.id+.5,.75); } const g=new THREE.BoxGeometry(W-.14,FH,D-.14); boxUV(g,W,D,1); put(new THREE.Mesh(g,[groundM,groundM,flat,flat,groundM,groundM]),0,FH/2,0); }
-      const g=new THREE.BoxGeometry(W,H-y0,D); boxUV(g,W,D,upFl); put(new THREE.Mesh(g,[wall,wall,flat,flat,wall,wall]),0,y0+(H-y0)/2,0);
-      const type=rt||'hip', color=rc6||'#7d7a76'; let top=H;
-      if(type==='flat'){
-        put(new THREE.Mesh(new THREE.BoxGeometry(W+.1,.1,D+.1),roofMat(color,false)),0,H+.03,0);
-        for(const s of [-1,1]){ put(new THREE.Mesh(new THREE.BoxGeometry(W+.16,.24,.09),white),0,H+.1,s*(D/2+.035)); put(new THREE.Mesh(new THREE.BoxGeometry(.09,.24,D+.16),white),s*(W/2+.035),H+.1,0); }
-        if(W*D>6&&fl>=2){ const m=Math.min(W,D); put(new THREE.Mesh(new THREE.BoxGeometry(m*.42,.55,m*.42),flat),W*.18,H+.33,-D*.2); put(new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.34,10),own(M(0xb9c2c8,{metalness:.5,roughness:.35}))),-W*.22,H+.25,D*.22); put(new THREE.Mesh(new THREE.BoxGeometry(.4,.2,.28),flat),-W*.2,H+.18,-D*.05); }
-        top=H+.3;
-      } else {
-        const m=Math.min(W,D), rh=type==='barrel'?m*.24:Math.min(m*(type==='shed'?.09:type==='hip'?.34:.26),type==='shed'?.35:1.1), o=.28;
-        const geo=type==='barrel'?barrel(W+o,D+o,rh):type==='hip'?hipRoof(W+o,D+o,rh):gableRoof(W+o,D+o,rh);
-        put(new THREE.Mesh(geo,roofMat(color,type!=='hip')),0,H,0); top=H+rh;
-        if(type!=='shed') put(new THREE.Mesh(new THREE.BoxGeometry(W+.12,.07,D+.12),white),0,H-.01,0);
+        const c=ri%11===3?'#4a7ac0':ri%3?'#7a746f':'#8b837c'; put(new THREE.Mesh(hipRoof(W+.3,D+.3,.5),roofMat(c,false)),0,.75,0);
+        const s=frontOf(cx,cz,ry,W,D); kit.frame(cx,cz,ry,W,D).box(0,0,0,W+.2,.05,D+.2,'#c4c1b7').box(0,.7,0,W+.32,.05,D+.32,'#e9e6dc'); kit.on(s).box(0,.05,0,.3,.5,.03,'#6b4a35'); kit.slope(0,.62,0,.9,.04,.45,.08,c); for(const u of [-.38,.38]) kit.box(u,0,.38,.05,.56,.05,'#e9e6dc');
+        maxH=1.3; ext(cx,cz,hw,hd); return; }
+      if(b.kind==='shrine'){ const g=new THREE.BoxGeometry(W*.7,.9,D*.7); put(new THREE.Mesh(g,white),0,.45,0); put(new THREE.Mesh(gableRoof(W,D,1),own(M(0xb5382c,{flatShading:true}))),0,.9,0); put(new THREE.Mesh(new THREE.ConeGeometry(.09,.7,6),own(mat.gold)),0,2.1,0);
+        kit.frame(cx,cz,ry,W,D).box(0,0,0,W+.5,.09,D+.5,'#d9d4c8').box(0,.05,0,W+.15,.12,D+.15,'#efece4'); for(const i of [-1,1]) for(const q of [-1,1]) kit.box(i*W*.42,.1,q*D*.42,.09,.85,.09,'#f2efe8'); maxH=2.4; ext(cx,cz,hw,hd); return; }
+      const F=L.facade, isMain=ri===mainI;
+      // หน้าอาคาร = ด้านที่ใกล้ถนนที่สุด (อาคารระเบียงใช้เฉพาะด้านยาว)
+      const front=frontOf(cx,cz,ry,W,D,F==='corridor'?(W>=D?[0,2]:[1,3]):Math.max(W,D)>2.2*Math.min(W,D)&&F!=='shop'?(W>=D?[0,2]:[1,3]):[0,1,2,3]);
+      const pilotis=isOpenGround(F,fl), inset=!pilotis&&fl>=3&&(F==='strip'||F==='curve'), corr=F==='corridor'&&fl>=2&&Math.min(W,D)>.9;
+      const y0=pilotis||inset||F==='arcade'?FH:0, upFl=y0?fl-1:fl;
+      const ground=()=>{ if(!groundM){ groundM=own(new THREE.MeshStandardMaterial({map:groundTex,roughness:.7})); litWall(groundM,facadeTexture(L,true,true),b.id+.5,.75); } return groundM; };
+      if(y0){ const i=pilotis?Math.min(1,Math.min(W,D)*.3):F==='arcade'?0:.12, gw=W-i,gd=D-i, gm=ground(); const g=new THREE.BoxGeometry(gw,FH,gd); boxUV(g,gw,gd,1); put(new THREE.Mesh(g,[gm,gm,flat,flat,gm,gm]),0,FH/2,0); }
+      if(F!=='open'){
+        const cW=corr&&front%2?W-RECESS:W, cD=corr&&!(front%2)?D-RECESS:D, ox=corr?(front===1?-1:front===3?1:0)*RECESS/2:0, oz=corr?(front===0?-1:front===2?1:0)*RECESS/2:0;
+        const f=[wall,wall,flat,flat,wall,wall];
+        if(corr){ if(!corrM){ const C={...L,facade:'corr'}; corrM=own(new THREE.MeshStandardMaterial({map:facadeTexture(C),roughness:.85})); litWall(corrM,facadeTexture(C,false,true),b.id+.25,LIT[b.cat]||.35); } f[[4,0,5,1][front]]=corrM; }
+        const topA=F==='arcade'?1:0, bodyFl=upFl-topA, bh=H-y0-topA*FH;
+        const gm=F==='arcade'?ground():null, g=new THREE.BoxGeometry(cW,bh,cD); boxUV(g,W,D,bodyFl); put(new THREE.Mesh(g,gm?[gm,gm,flat,flat,gm,gm]:f),ox,y0+bh/2,oz);
+        if(topA){ const t=new THREE.BoxGeometry(W,FH,D); boxUV(t,W,D,1); put(new THREE.Mesh(t,f),0,H-FH/2,0); } // ช่องโค้งเฉพาะชั้นบนสุด
       }
-      // กันสาดหน้าทางเข้า ด้านยาวฝั่งถนน
-      if(fl>=2&&W*D>7&&ri===0&&type!=='shed'){ const along=W>=D, cw=Math.min(1.7,Math.max(W,D)*.3); const sx=along?0:(cx<X(300)?1:-1)*(W/2+.38), sz=along?D/2+.38:0; put(new THREE.Mesh(new THREE.BoxGeometry(along?cw:.8,.1,along?.8:cw),own(M(L.accent))),sx,FH*1.02,sz); }
+      const type=rt||'hip', color=rc6||'#7d7a76'; let top=H+(type==='flat'?.2:0);
+      dress(kit.frame(cx,cz,ry,W,D),{W,D,H,fl,FH,roof:type,roofC:color,main:isMain,front,look:L,code:b.code,light:isMobile,seed:b.id*13+ri});
+      if(pilotis&&F==='dorm') for(const s of [0,1,2,3]){ kit.on(s); const n=Math.max(1,Math.round(kit.len(s)/1.9)); for(let i=0;i<n+(s%2?0:1);i++){ const u=-kit.len(s)/2+.07+i*(kit.len(s)-.14)/n; kit.box(s%2&&!i?0:u,0,-.14,.13,FH,.13,L.wall); } }
+      if(type!=='flat'){
+        const m=Math.min(W,D), rh=type==='barrel'?m*.24:Math.min(m*(type==='shed'?.09:type==='hip'?.34:.26),type==='shed'?.35:1.1), o=.28;
+        const geo=type==='barrel'?barrel(W+o,D+o,rh):type==='hip'?hipRoof(W+o,D+o,rh):gableRoof(W+o,D+o,rh,false);
+        put(new THREE.Mesh(geo,roofMat(color,type!=='hip')),0,H,0); top=H+rh;
+        if(type==='gable'||type==='shed'){ // หน้าจั่วปูนสีผนัง + ครอบสันหลังคา + เชิงชาย
+          const along=W>=D, l=(along?W:D), d2=(along?D:W)/2, gh=rh*d2/(d2+o/2)*.985; for(const s of along?[1,3]:[0,2]){ kit.on(s); kit.tri(kit.at(-d2,H-.01,.01),kit.at(d2,H-.01,.01),kit.at(0,H+gh,.01),L.wall); if(rh>.3){ kit.box(0,H+rh*.32,0,Math.min(.5,d2*.4),rh*.22,.03,'#5d666b'); } }
+          const rl=l+o; kit.mid().box(0,H+rh-.02,0,along?rl:.14,.045,along?.14:rl,color); kit.on(along?0:1); for(const s of along?[0,2]:[1,3]){ kit.on(s); kit.box(0,H-.05,.11,l+o,.05,.035,L.wall); }
+        }
+      }
+      if(b.code==='B48'&&isMain){ kit.on(W>=D?1:0); for(let i=0;i<8;i++) kit.box(.6-i*.14,i*FH/8,.02,.15,.05,.34,'#d5d8d8'); } // บันไดเหล็กข้างหอ
+      hulls.push([new THREE.BoxGeometry(W,H,D),new THREE.Matrix4().makeRotationY(ry).setPosition(cx,H/2,cz)]); bases.push({x:cx,z:cz,w:W,d:D,ry});
       maxH=Math.max(maxH,top); ext(cx,cz,hw,hd);
     });
+    if(kit.pos.length){ const det=own(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82})), o=new THREE.Mesh(kit.geometry(),det); o.castShadow=o.receiveShadow=true; o.userData.b=b; o.userData.whole=true; grp.add(o); }
   }
   b.center=new THREE.Vector3((minx+maxx)/2,maxH/2,(minz+maxz)/2);
   b.size=Math.max(maxx-minx,maxz-minz,maxH*1.3);
@@ -262,12 +287,16 @@ function makeBuilding(b){
   if(b.kind==='houses'){ b.center.set(X(430),.6,Z(1990)); b.size=34; b.top.set(X(430),2.2,Z(1980)); }
   if(b.kind==='greenhouse'){ b.size=Math.max(b.size,14); }
   // เก็บกล่องไว้วาดเส้นกรอบตอนเลือก แล้วรวมชิ้นส่วนเป็น 1 mesh ต่อวัสดุ
-  grp.updateMatrixWorld(true); b.boxes=[]; const parts=[]; grp.traverse(o=>{ if(!o.isMesh) return; parts.push(o); if(o.geometry.type==='BoxGeometry'&&o.geometry.parameters.height>.4) b.boxes.push([o.geometry,o.matrixWorld.clone()]); });
+  grp.updateMatrixWorld(true); b.boxes=hulls.slice(); const parts=[], whole=[]; grp.traverse(o=>{ if(!o.isMesh) return; if(o.userData.whole){ whole.push(o); return; } parts.push(o); if(!hulls.length&&o.geometry.type==='BoxGeometry'&&o.geometry.parameters.height>.4) b.boxes.push([o.geometry,o.matrixWorld.clone()]); });
   for(const o of parts){ const i=pickables.lastIndexOf(o); if(i>=0) pickables.splice(i,1); }
-  grp.clear(); for(const o of mergeStatic(parts)){ o.userData.b=b; grp.add(o); pickables.push(o); }
+  grp.clear(); for(const o of whole){ o.matrixAutoUpdate=false; grp.add(o); pickables.push(o); } for(const o of mergeStatic(parts)){ o.userData.b=b; grp.add(o); pickables.push(o); }
   b.mats=mats; b.grp=grp; scene.add(grp); byId.set(b.id,b);
 }
 DATA.forEach(makeBuilding);
+{ // เงานุ่มรอบฐานอาคาร
+  const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), im=g.createImageData(64,64);
+  for(let y=0;y<64;y++) for(let x=0;x<64;x++){ const q=Math.min(1,Math.hypot((x+.5)/32-1,(y+.5)/32-1)); im.data[(y*64+x)*4+3]=255*Math.pow(1-q,1.7)*(isMobile?.62:.42); } g.putImageData(im,0,0);
+  const o=new THREE.Mesh(groundShade(bases,isMobile?1.1:.8),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})); o.position.y=.048; o.renderOrder=1; scene.add(o); }
 
 /* ============ trees (instanced, trunk + crown) ============ */
 {
@@ -401,7 +430,7 @@ function pick(cx,cy){ if(!layers.buildings) return null; const r=canvas.getBound
 function paint(){
   for(const b of DATA){ const isSel=selected&&selected.id===b.id, isHov=hovered&&hovered.id===b.id;
     b.mats.forEach(m=>{ if(!m.emissive) return; if(!m.userData.e0){ m.userData.e0=m.emissive.clone(); m.userData.i0=m.emissiveIntensity; }
-      if(isSel||isHov){ m.emissive.copy(ACC); m.emissiveIntensity=(isSel?(floorBand?.02:.09):.12)*(1-nightK*.35); } else { m.emissive.copy(m.userData.e0).multiplyScalar(m.userData.i0*(1-nightK*(m.userData.ng?1:.6))); m.emissiveIntensity=1; const ng=m.userData.ng; if(ng&&nightK) m.emissive.add(_c.copy(ng.c).multiplyScalar(ng.i*nightK)); } });
+      if(isSel||isHov){ m.emissive.copy(ACC); m.emissiveIntensity=(isSel?(floorBand?.01:.022):.05)*(1-nightK*.35); } else { m.emissive.copy(m.userData.e0).multiplyScalar(m.userData.i0*(1-nightK*(m.userData.ng?1:.6))); m.emissiveIntensity=1; const ng=m.userData.ng; if(ng&&nightK) m.emissive.add(_c.copy(ng.c).multiplyScalar(ng.i*nightK)); } });
     const t=tagEls.get(b.id); t.classList.toggle('sel',!!isSel); t.classList.toggle('hot',!!isHov&&!isSel); }
 }
 function setOutline(b){
@@ -446,7 +475,7 @@ function setFloor(b,floor){
     floorBand.add(boxInModel(M,new THREE.Vector3(L.min.x-pad,L.min.y+(floor-1)*fh+fh*.07,L.min.z-pad),new THREE.Vector3(L.max.x+pad,L.min.y+floor*fh-fh*.07,L.max.z+pad),m,lm));
     floorBand.visible=layers.buildings; scene.add(floorBand); return; }
   for(const [x,y,w,h,fo,rot] of b.rects){ const fl=fo||b.floors; if(floor>fl) continue;
-    const g=new THREE.BoxGeometry(w*S+.18,FH*.86,h*S+.18); const mesh=new THREE.Mesh(g,m); mesh.position.set(X(x+w/2),(floor-.5)*FH,Z(y+h/2)); if(rot) mesh.rotation.y=-rot*Math.PI/180;
+    const g=new THREE.BoxGeometry(w*S+.44,FH*.86,h*S+.44); const mesh=new THREE.Mesh(g,m); mesh.position.set(X(x+w/2),(floor-.5)*FH,Z(y+h/2)); if(rot) mesh.rotation.y=-rot*Math.PI/180;
     const e=new THREE.LineSegments(new THREE.EdgesGeometry(g),lm); e.position.copy(mesh.position); e.rotation.copy(mesh.rotation); floorBand.add(mesh,e); }
   scene.add(floorBand);
 }

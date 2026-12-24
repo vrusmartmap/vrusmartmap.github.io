@@ -9,6 +9,9 @@ export type RoofType = 'flat' | 'gable' | 'hip' | 'shed' | 'barrel' | 'pool';
 
 const cache = new Map<string, THREE.CanvasTexture>();
 let aniso = 1;
+/** ความละเอียดลายผนัง: คอม 256 · มือถือ 128 */
+let FACE = 128;
+export const setFaceSize = (n: number) => { FACE = n; };
 export const setAnisotropy = (n: number) => { aniso = n; };
 const shade = (c: string, k: number) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
 
@@ -29,6 +32,7 @@ export function facadeTexture(l: Look, ground = false, mask = false): THREE.Canv
   // mask = ลายเดียวกันแต่เหลือเฉพาะช่องกระจก (ขาว) บนพื้นดำ ใช้บอกว่าตรงไหนสว่างตอนกลางคืน
   const { wall: W, accent: A, glass: G = '#4a5f6e', facade: F = 'plain' } = l;
   return texture([F, W, A, G, ground, mask].join(), (g) => {
+    g.scale(FACE / 128, FACE / 128);
     const R = (c: string, x: number, y: number, w: number, h: number) => { if (mask) { if (c.startsWith('rgba')) return; c = '#000'; } g.fillStyle = c; g.fillRect(x, y, w, h); };
     /** กระจก/ช่องเปิด: กลางวันเป็นสีกระจกเข้ม k เท่า กลางคืนสว่าง lum */
     const GL = (k: number, x: number, y: number, w: number, h: number, lum = 0.8) => { g.fillStyle = mask ? `rgb(${[1, 1, 1].map((v) => Math.round(v * lum * 255)).join()})` : shade(G, k); g.fillRect(x, y, w, h); };
@@ -43,6 +47,12 @@ export function facadeTexture(l: Look, ground = false, mask = false): THREE.Canv
       GL(0.55, 0, 18, 128, 104, 0.3); pane(14, 40, 46, 74); pane(68, 40, 46, 74); R(F === 'pillar' ? G : W, 0, 14, 12, 114); R(F === 'pillar' ? G : W, 116, 14, 12, 114); R(A, 0, 6, 128, 12); sh(18, 9); return;
     }
     switch (F) {
+      case 'corr': // ผนังในระเบียงทางเดิน: อยู่ในร่ม มีประตูห้องกับหน้าต่างบานเกล็ด
+        R(shade(W, 0.62), 0, 0, 128, 128); R(shade(W, 0.42), 0, 0, 128, 26); R(shade(W, 0.5), 8, 40, 30, 88); R(shade(W, 0.36), 12, 44, 22, 84); pane(48, 44, 34, 46); pane(86, 44, 34, 46); for (let y = 50; y < 90; y += 8) R(shade(G, 0.5), 48, y, 72, 2); break;
+      case 'panel': // ผนังแผ่นเรียบ มีช่องหน้าต่างกรอบดำ
+        R(shade(W, 0.95), 0, 0, 2, 128); R('#23272b', 36, 40, 56, 58); pane(40, 44, 23, 50); pane(66, 44, 23, 50); break;
+      case 'concrete':
+        pane(8, 24, 112, 90); R('#2f3437', 62, 24, 4, 90); R('#2f3437', 8, 60, 112, 3); R(shade(W, 0.8), 0, 0, 128, 20); break;
       case 'curve': // ระเบียงยาวทุกชั้น + ครีบตั้ง (อาคาร 75 ปี / ส่งเสริมการเรียนรู้)
         pane(0, 26, 128, 62); for (let x = 0; x < 128; x += 32) R(shade(W, 0.92), x, 26, 5, 62); R(W, 0, 88, 128, 40); R(A, 0, 84, 128, 6); sh(26, 8); R(shade(W, 0.9), 0, 120, 128, 8); break;
       case 'strip':
@@ -58,7 +68,7 @@ export function facadeTexture(l: Look, ground = false, mask = false): THREE.Canv
       case 'pillar': // วจก: เสาเขียว แถบส้ม
         pane(20, 18, 88, 70); R('rgba(190,232,232,.6)', 20, 18, 88, 70); R(G, 0, 0, 18, 128); R(G, 110, 0, 18, 128); R(W, 18, 88, 92, 14); R(A, 18, 102, 92, 14); break;
       case 'arcade': // ศูนย์ฝึกประสบการณ์ (โรงแรม): ช่องโค้งสูง
-        if (ground) { if (mask) GL(1, 26, 10, 76, 118, 0.5); else R('#3a3d3b', 26, 10, 76, 118); R(W, 26, 96, 76, 6); } else { g.fillStyle = mask ? '#ddd' : shade(G, 0.9); g.beginPath(); g.moveTo(28, 104); g.lineTo(28, 54); g.arc(64, 54, 36, Math.PI, 0); g.lineTo(100, 104); g.fill(); R(W, 62, 18, 4, 86); R(W, 28, 60, 72, 3); }
+        if (ground) { pane(26, 20, 76, 82); R(W, 62, 20, 4, 82); R(W, 26, 58, 76, 3); } else { g.fillStyle = mask ? '#ddd' : shade(G, 0.9); g.beginPath(); g.moveTo(28, 104); g.lineTo(28, 54); g.arc(64, 54, 36, Math.PI, 0); g.lineTo(100, 104); g.fill(); R(W, 62, 18, 4, 86); R(W, 28, 60, 72, 3); }
         R(shade(W, 0.9), 0, 118, 128, 10); R(shade(W, 0.95), 0, 0, 10, 128); break;
       case 'shop':
         R(A, 0, 8, 128, 30); R('rgba(255,255,255,.85)', 26, 18, 76, 9); pane(6, 46, 54, 74); pane(68, 46, 54, 74); sh(38, 7); break;
@@ -67,9 +77,9 @@ export function facadeTexture(l: Look, ground = false, mask = false): THREE.Canv
       case 'open': // โรงจอดรถ
         if (mask) GL(1, 0, 26, 128, 102, 0.22); else R('#4b5053', 0, 26, 128, 102); R(A, 0, 0, 9, 128); R(A, 119, 0, 9, 128); break;
       default:
-        R(shade(W, 1.05), 28, 30, 72, 62); pane(32, 34, 64, 54); R(shade(W, 0.94), 62, 34, 4, 54); R(A, 0, 118, 128, 10);
+        R(shade(W, 1.05), 28, 30, 72, 62); pane(32, 34, 64, 54); R(shade(W, 0.94), 62, 34, 4, 54); R(shade(W, 0.9), 0, 118, 128, 10);
     }
-  });
+  }, FACE);
 }
 
 /* ---------- ไฟกลางคืน ----------
@@ -89,7 +99,11 @@ export function litWall(m: THREE.MeshStandardMaterial, mask: THREE.Texture, seed
   m.onBeforeCompile = (s) => {
     set(s);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HASH + 'uniform sampler2D uWin;')
+      // กระจกแต่ละช่องเข้ม–อ่อนไม่เท่ากัน (ม่าน/แสงในห้อง) มันวาว และสะท้อนฟ้าเมื่อมองเฉียง
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float vruGl=texture2D(uWin,vMapUv).r; { float t=vruHash(vec3(floor(vMapUv)+3.,uSeed)); diffuseColor.rgb*=mix(1.,.62+.62*t*t+.14*step(.8,t),vruGl); roughnessFactor=mix(roughnessFactor,.22,vruGl); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float fr=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),2.5); totalEmissiveRadiance+=vec3(.42,.58,.72)*fr*.55*vruGl*(1.-uNight); }
       if(uNight>.001){ vec2 c=floor(vMapUv); float h=vruHash(vec3(c,uSeed)); float on=step(h,uLit); float h2=vruHash(vec3(c.yx+7.,uSeed));
         totalEmissiveRadiance+=texture2D(uWin,vMapUv).rgb*vruLamp(h2)*mix(.03,.55+.4*h2,on)*uNight; }`);
   };
@@ -164,14 +178,14 @@ export function boxUV(g: THREE.BufferGeometry, w: number, d: number, fl: number,
 }
 
 /** จั่ว/เมทัลชีท: สันตามด้านยาว · คืนค่า geometry ฐานที่ y=0 พร้อม UV แนวลอน */
-export function gableRoof(w: number, d: number, h: number): THREE.BufferGeometry {
+export function gableRoof(w: number, d: number, h: number, ends = true): THREE.BufferGeometry {
   const swap = d > w, L = (swap ? d : w) / 2, D = (swap ? w : d) / 2;
   const P = (x: number, y: number, z: number): number[] => (swap ? [z, y, -x] : [x, y, z]);
   const a = P(-L, 0, -D), b = P(L, 0, -D), c = P(L, 0, D), e = P(-L, 0, D), r0 = P(-L, h, 0), r1 = P(L, h, 0);
   const pos: number[] = [], uv: number[] = [], n = (L * 2) / 0.8;
   const quad = (p: number[], q: number[], r: number[], s: number[]) => { pos.push(...p, ...q, ...r, ...p, ...r, ...s); uv.push(0, 0, n, 0, n, 1, 0, 0, n, 1, 0, 1); };
   quad(e, c, r1, r0); quad(b, a, r0, r1);
-  pos.push(...c, ...b, ...r1, ...a, ...e, ...r0); uv.push(0, 0, 1, 0, 0.5, 1, 0, 0, 1, 0, 0.5, 1);
+  if (ends) { pos.push(...c, ...b, ...r1, ...a, ...e, ...r0); uv.push(0, 0, 1, 0, 0.5, 1, 0, 0, 1, 0, 0.5, 1); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
   return g;
