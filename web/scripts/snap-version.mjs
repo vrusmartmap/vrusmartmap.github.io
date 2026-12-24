@@ -5,7 +5,8 @@
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { constants, setPriority, tmpdir } from 'node:os';
+setPriority(constants.priority.PRIORITY_BELOW_NORMAL); // ไม่แย่งเครื่องกับงานอื่นของเจ้าของเครื่อง
 import { join } from 'node:path';
 const [url, out, port = '9400', only] = process.argv.slice(2); // only = เลขภาพที่ต้องการ เช่น 01,02,08
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
