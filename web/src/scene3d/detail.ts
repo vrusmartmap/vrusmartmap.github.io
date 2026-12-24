@@ -91,7 +91,7 @@ export const STYLE: Record<string, Style> = {
   B35: { end: '#f1ead9', rail: '#f4efe2', louv: '#dfe3e2', post: '#e39a68', band: '#f1ead9', wide: 0.13 },
   B42: { ent: 'slab', entC: '#9fa7a8' },
   B53: { ent: 'columns', entC: '#b5653a', eave: '#2f8f72' },
-  B54: { ent: 'columns', entC: '#8d8a84' },
+  B54: { ent: 'columns', entC: '#8d8a84', eave: '#c4452f' },
   B56: { ent: 'none' },
   U12: { ent: 'none' },
 };

@@ -136,11 +136,13 @@ export function openPanel(b: Bld, opt: PanelOpt = {}) {
 
   const photo = b.sheet?.photo;
   $('pPhoto').classList.toggle('gallery', b.photos.length > 0);
+  $('pPhoto').classList.toggle('one', b.photos.length === 1);
+  $('pPhoto').scrollLeft = 0;
   $('pPhoto').classList.toggle('drawn', !b.photos.length && !photo);
   $('pPhoto').innerHTML = b.photos.length
-    ? b.photos.map((p) => {
+    ? b.photos.map((p, i) => {
       const u = esc(encodeURI(import.meta.env.BASE_URL + p.src));
-      return `<figure><a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${esc(p.caption)}" loading="lazy" decoding="async"></a><figcaption>${esc(p.caption)}</figcaption></figure>`;
+      return `<figure><a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${esc(p.caption)}" loading="lazy" decoding="async"></a><figcaption>${b.photos.length > 1 ? `<b>${i + 1}/${b.photos.length}</b> ` : ''}${esc(p.caption)}<span class="by">ภาพ: ${p.by === 'vru' ? 'แผนที่ทางการของมหาวิทยาลัย (map.vru.ac.th)' : 'คณะผู้จัดทำ'}</span></figcaption></figure>`;
     }).join('')
     : photo
     ? `<img src="${esc(import.meta.env.BASE_URL + photo)}" alt="${esc(b.name)}" loading="lazy" decoding="async">`

@@ -430,7 +430,7 @@ function pick(cx,cy){ if(!layers.buildings) return null; const r=canvas.getBound
 function paint(){
   for(const b of DATA){ const isSel=selected&&selected.id===b.id, isHov=hovered&&hovered.id===b.id;
     b.mats.forEach(m=>{ if(!m.emissive) return; if(!m.userData.e0){ m.userData.e0=m.emissive.clone(); m.userData.i0=m.emissiveIntensity; }
-      if(isSel||isHov){ m.emissive.copy(ACC); m.emissiveIntensity=(isSel?(floorBand?.01:.022):.05)*(1-nightK*.35); } else { m.emissive.copy(m.userData.e0).multiplyScalar(m.userData.i0*(1-nightK*(m.userData.ng?1:.6))); m.emissiveIntensity=1; const ng=m.userData.ng; if(ng&&nightK) m.emissive.add(_c.copy(ng.c).multiplyScalar(ng.i*nightK)); } });
+      if(isSel||isHov){ m.emissive.copy(ACC); m.emissiveIntensity=(isSel?(floorBand?.01:.022):.05)*(1-nightK*.75); } else { m.emissive.copy(m.userData.e0).multiplyScalar(m.userData.i0*(1-nightK*(m.userData.ng?1:.6))); m.emissiveIntensity=1; const ng=m.userData.ng; if(ng&&nightK) m.emissive.add(_c.copy(ng.c).multiplyScalar(ng.i*nightK)); } });
     const t=tagEls.get(b.id); t.classList.toggle('sel',!!isSel); t.classList.toggle('hot',!!isHov&&!isSel); }
 }
 function setOutline(b){

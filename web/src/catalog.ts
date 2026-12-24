@@ -10,6 +10,7 @@ import plan from './data/plan.json';
 import sheetBuildings from './data/buildings.json';
 import sheetRooms from './data/rooms.json';
 import sheetServices from './data/services.json';
+import photoData from './data/photos.json';
 import pendingData from './data/pending.json';
 import vroomsData from './data/vrooms.json';
 import { ABBR, ALIAS, BCODE, SERVICES, ZONE_Y, type BuildingServices, type CatKey, type ZoneNum } from './data/services.ts';
@@ -27,7 +28,8 @@ export interface PlanMap {
   deco: { fountains: Pt[]; island: [number, number, number, number][]; waterTower: Pt; pavilions: [number, number, number][]; sheds: [number, number, number, number, string][]; decks: [number, number, number, number][] };
 }
 
-export interface Photo { src: string; caption: string }
+/** by: vru = แผนที่ทางการของมหาวิทยาลัย · team = ทีมถ่ายเอง */
+export interface Photo { src: string; caption: string; by?: 'vru' | 'team' }
 
 export interface Bld {
   /** เลขในแผนผังใหม่: 1–57, 101–111 (= U1–U11 ไม่มีเลขในแผนผัง) */
@@ -154,7 +156,7 @@ export const BLDGS: Bld[] = (plan as unknown as { B: PlanRow[] }).B.map(([num, p
     sheet,
     rooms,
     services: sServices.length ? sServices : pend?.services ?? [],
-    photos: pend?.photos ?? [],
+    photos: [...((photoData as Record<string, Photo[]>)[code] ?? []), ...(pend?.photos ?? [])],
     web: SERVICES[num] ?? null,
   };
 });

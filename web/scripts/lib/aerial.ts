@@ -55,7 +55,7 @@ export const SURVEY: Record<number, Survey> = {
   22: { rects: [[265, 738, 31.7, 11.5, 1, 0, '#a9adae', 'shed'], [264, 752, 27.4, 13.8, 1, 0, '#cdbfae', 'gable']], floors: 1, look: { wall: '#eef3f5', accent: '#19a3df', glass: '#3a5a68', facade: 'shop' } },
   20: { rects: [[312, 777, 21, 34, 2, 0, '#9b948b', 'flat']], floors: 2, look: { wall: '#f5f7f7', accent: '#63b9b4', glass: '#4b8fa8', facade: 'strip' } },
   19: { rects: [[349.4, 732, 47.4, 19.2, 4, 0, '#96928c', 'gable'], [396.8, 754, 24.3, 55, 4, 0, '#8d8b87', 'gable'], [396.8, 809, 20.5, 17, 2, 0, '#a88a72', 'flat']], floors: 4, look: { wall: '#f1f0eb', accent: '#d9d4c6', glass: '#3f463f', facade: 'corridor' } },
-  18: { rects: [[438.5, 743, 29.4, 21, 2, 0, '#6f9a86', 'flat'], [433.4, 769, 32.5, 15, 1, 0, '#2f6fd0', 'barrel']], floors: 2, look: { wall: '#a3a4a0', accent: '#1f7a55', glass: '#5b6a72', facade: 'plain' } },
+  18: { rects: [[438.5, 743, 29.4, 21, 2, 0, '#6f9a86', 'flat'], [433.4, 769, 32.5, 15, 1, 0, '#2f6fd0', 'barrel']], floors: 2, look: { wall: '#c9a9dc', accent: '#1f7a55', glass: '#5b6a72', facade: 'plain' } },
   16: { rects: [[487.6, 698, 19.2, 76.8, 4, 0, '#b9b2aa', 'gable']], floors: 4, look: { wall: '#8f908e', accent: '#d8232f', glass: '#494b4c', facade: 'corridor' } },
   17: { rects: [[462.8, 801, 19, 87, 4, 0, '#7a6b62', 'gable'], [432.6, 835.5, 26.4, 44, 1, 0, '#4fae9f', 'shed'], [481.8, 815, 12.8, 54, 1, 0, '#e7d8bd', 'flat']], floors: 4, look: { wall: '#8f908e', accent: '#d8232f', glass: '#494b4c', facade: 'corridor' }, note: _ },
   14: { rects: [[586.7, 619, 20.5, 46, 4, 0, '#8d8783', 'gable'], [583, 665, 25, 45, 2, 0, DARK, 'gable']], floors: 4, look: { wall: '#f3f5f7', accent: '#2857b8', glass: '#4a5964', facade: 'corridor' }, note: _ },
