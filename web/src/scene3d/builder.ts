@@ -117,7 +117,9 @@ export function litGlass(m: THREE.MeshStandardMaterial, seed: number, lit: numbe
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCell;').replace('#include <project_vertex>', '#include <project_vertex>\nvCell=(modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCell; uniform float uFloor;' + HASH)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      if(uNight>.001){ vec3 q=vec3(vCell.x/.9,vCell.y/uFloor,vCell.z/.9), c=floor(q+.001); float h=vruHash(c+uSeed), h2=vruHash(c.zxy+uSeed+3.); totalEmissiveRadiance+=vruLamp(h2)*mix(.03,.4+.35*h2,step(h,uLit))*uNight; }`);
+      { // กลางวัน: กระจกสะท้อนฟ้า สว่างไม่เท่ากันทีละช่อง
+        vec3 q0=floor(vec3(vCell.x/.45,vCell.y/uFloor,vCell.z/.45)+.001); float h0=vruHash(q0+uSeed), pale=1.-max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)), fr=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),2.5); totalEmissiveRadiance+=(vec3(.42,.58,.72)*fr*.35+diffuseColor.rgb*.3*h0+vec3(.16,.17,.16)*step(.88,h0)*step(uFloor,.75))*pale*(1.-uNight); }
+      if(uNight>.001){ vec3 q=vec3(vCell.x/.9,vCell.y/uFloor,vCell.z/.9), c=floor(q+.001); float h=vruHash(c+uSeed), h2=vruHash(c.zxy+uSeed+3.); float hall=step(.75,uFloor); totalEmissiveRadiance+=mix(vruLamp(h2)*mix(.03,.4+.35*h2,step(h,uLit)),vec3(1.,.62,.28)*.42,hall)*uNight; }`); // hall = โถงสูง (หอประชุม 80 ปี) สว่างเสมอกันทั้งผืน
   };
   m.customProgramCacheKey = () => 'vru-glass';
 }
